@@ -159,7 +159,7 @@ function dibujarPersonas(est) {
     const pos = posDe(p);
     if (!pos) continue;
     L.marker(pos, {
-      icon: L.divIcon({ className: "", html: '<div class="icono-personas">⚠️</div>', iconSize: [26, 26], iconAnchor: [13, 13] }),
+      icon: L.divIcon({ className: "", html: '<div class="icono-personas"></div>', iconSize: [26, 26], iconAnchor: [13, 13] }),
     })
       .bindTooltip(esc(p.detalle || "Personas en riesgo"))
       .addTo(capaPersonas);
@@ -366,7 +366,7 @@ function renderRadio(est) {
   let html = ""; // el aviso de que entra una transmisión ya está en el cuadro de arriba (barra de audio)
   for (const e of evs) {
     const agente = e.fuente === "agente";
-    const quien = agente ? "CENTRAL · agente 🤖" : esc(e.emisor || "¿?");
+    const quien = agente ? "CENTRAL · AGENTE" : esc(e.emisor || "¿?");
     const texto = e.texto_original || e.detalle || "(sin texto)";
     const lugar = e.lugar_id ? lugaresPorId[e.lugar_id]?.nombre || e.lugar_id : null;
     const dudoso = !agente && e.confianza != null && e.confianza < 0.8;
@@ -378,7 +378,7 @@ function renderRadio(est) {
       (e.corregido ? `<span class="corr">corregido</span>` : "") +
       (dudoso ? `<button class="play" data-corregir="${esc(e.id)}" title="Corregir">✎</button>` : "") +
       `</div>${esc(texto)}` +
-      (lugar ? `<div class="cab">📍 ${esc(lugar)}</div>` : "") +
+      (lugar ? `<div class="cab">${esc(lugar)}</div>` : "") +
       (editando && editando.id === e.id ? editorCorreccion(e) : "") +
       `</div>`;
   }
@@ -432,13 +432,13 @@ function actualizarBarra(est) {
   if (itemActual.id) {
     agente = true;
     const para = itemActual.para && itemActual.para !== "todas" ? ` · para ${esc(itemActual.para)}` : "";
-    html = `<b>CENTRAL · agente 🤖</b> está hablando${para}`;
+    html = `<b>CENTRAL · AGENTE</b> está hablando${para}`;
   } else {
     const evs = (est || ultimoEstado || {}).eventos || [];
     const ev = evs.find((e) => e.audio_url === itemActual.url);
     agente = ev?.fuente === "agente";
     html = agente
-      ? `<b>CENTRAL · agente 🤖</b> está hablando`
+      ? `<b>CENTRAL · AGENTE</b> está hablando`
       : ev?.emisor
         ? `<b>${esc(ev.emisor)}</b> está transmitiendo por radio`
         : `Entra una transmisión de radio…`;
