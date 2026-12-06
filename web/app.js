@@ -282,10 +282,39 @@ function refrescarAtencion() {
   if (ultimoEstado) renderAtencion(ultimoEstado);
 }
 let firmaRadio = "";
+let idsRadio = new Set(); // mensajes que ya estaban en RADIO: solo los nuevos entran con animación
 
 function hhmm(t) {
   return (t || "").slice(11, 16);
 }
+
+// Cada aviso en dos líneas cortas: quién/qué (arriba) y el tiempo o el detalle (abajo).
+function itemAlerta(a, est) {
+  const b = (x) => `<b>${esc(x)}</b>`;
+  if (a.tipo === "silencio") {
+    const u = (est.unidades || []).find((x) => x.id === a.ref);
+    const min = u?.min_sin_reporte ?? String(a.texto).match(/hace (\d+) min/)?.[1];
+    return { titulo: `${b(a.ref)} sin reportar`, sub: min != null ? `hace ${Math.floor(min)} min` : "" };
+  }
+  if (a.tipo === "pedido_sin_respuesta") {
+    const p = (est.pedidos || []).find((x) => x.id === a.ref);
+    if (p) return { titulo: `${b(p.emisor)} pide ${esc(p.recurso)}`, sub: `sin respuesta hace ${Math.floor(p.min_esperando || 0)} min` };
+  }
+  if (a.tipo === "evacuacion") {
+    const sg = (est.sugerencias || []).find((x) => x.id === a.ref);
+    if (sg) return {
+      titulo: `${b(sg.zona_nombre || lugaresPorId[sg.zona_id]?.nombre || sg.zona_id)} · fuego a ${esc(sg.distancia_m)} m`,
+      sub: "evaluar evacuación" + (String(a.texto).includes("personas") ? " · personas reportadas" : ""),
+    };
+  }
+  if (a.tipo === "baja_confianza") {
+    const ev = (est.eventos || []).find((x) => x.id === a.ref);
+    return { titulo: `${b(ev?.emisor || "Una unidad")} no se entendió`, sub: "revisar el mensaje en RADIO" };
+  }
+  return { titulo: esc(a.texto), sub: "" };
+}
+
+let clavesAtencion = new Set(); // lo que ya estaba en pantalla: solo lo nuevo entra con animación
 
 function renderAtencion(est) {
   const esperar = escuchandoUnidad();
@@ -296,21 +325,24 @@ function renderAtencion(est) {
   const alertas = [...(est.alertas || [])].sort((a, b) => (b.nivel === "roja") - (a.nivel === "roja"));
   for (const a of alertas) {
     if (a.tipo === "evacuacion" && conTarjeta.has(a.ref)) continue; // ya está la tarjeta: no repetirla
-    items.push({ nivel: a.nivel, texto: a.texto });
+    items.push({ clave: a.id, nivel: a.nivel, ...itemAlerta(a, est) });
   }
   for (const p of est.pedidos || []) {
     if (p.estado !== "pendiente") continue;
     if (p.alerta === "roja") continue; // ya sale como alerta roja (reglas.py): no repetirlo
-    items.push({ nivel: p.alerta, texto: `Pedido de ${p.recurso} · ${p.emisor}`, extra: `${Math.floor(p.min_esperando || 0)} min sin respuesta` });
+    items.push({ clave: p.id, nivel: p.alerta, titulo: `<b>${esc(p.emisor)}</b> pide ${esc(p.recurso)}`, sub: `esperando respuesta · ${Math.floor(p.min_esperando || 0)} min` });
   }
   const firma = JSON.stringify([items, sugs]);
   if (firma === firmaAtencion) return;
   firmaAtencion = firma;
-  let html = sugs.map(tarjetaSugerencia).join("");
+  const claves = new Set();
+  const entra = (k) => (claves.add(k), clavesAtencion.has(k) ? "" : " entra");
+  let html = sugs.map((s) => tarjetaSugerencia(s).replace('class="sug', `class="sug${entra(s.id + s.estado)}`)).join("");
   html += items
-    .map((i) => `<div class="atn ${esc(i.nivel || "")}"><span>${esc(i.texto)}</span>` +
-      (i.extra ? `<span class="atn-extra">${esc(i.extra)}</span>` : "") + `</div>`)
+    .map((i) => `<div class="atn ${esc(i.nivel || "")}${entra(i.clave)}"><div class="atn-t">${i.titulo}</div>` +
+      (i.sub ? `<div class="atn-sub">${esc(i.sub)}</div>` : "") + `</div>`)
     .join("");
+  clavesAtencion = claves;
   $("atencion").innerHTML = html || '<div class="vacio">Sin pendientes</div>';
 }
 
@@ -321,16 +353,22 @@ function horaDecision(s) {
 }
 
 function tarjetaSugerencia(s) {
-  const zona = lugaresPorId[s.zona_id]?.nombre;
+  const zona = s.zona_nombre || lugaresPorId[s.zona_id]?.nombre;
   if (s.estado === "pendiente") {
+    const personas = (ultimoEstado?.personas || []).some((p) => p.lugar_id === s.zona_id);
+    const datos = [
+      s.distancia_m != null ? `<span class="sug-dist">Fuego a ${esc(s.distancia_m)} m</span>` : "",
+      s.habitantes_aprox ? `~${esc(s.habitantes_aprox)} hab.` : "",
+      personas ? "personas reportadas" : "",
+    ].filter(Boolean).join(" · ");
     return (
-      `<div class="sug"><div class="sug-cab"><div class="sug-titulo">¿Solicitar evacuación a Senapred?</div><span class="sim-tag">SIMULACIÓN</span></div>` +
-      `<div>${zona ? `Alerta de evacuación para ${esc(zona)}.` : esc(s.texto_borrador || "")}</div>` +
-      (s.distancia_m != null ? `<div class="sug-dist">Incendio forestal a ${esc(s.distancia_m)} m</div>` : "") +
-      `<div class="sug-botones">` +
-      `<button class="btn-aprobar" data-sug="${esc(s.id)}" data-accion="aprobar">Aprobar</button>` +
+      `<div class="sug"><div class="sug-cab"><span class="sug-tipo">Evacuación sugerida</span><span class="sim-tag">SIMULACIÓN</span></div>` +
+      `<div class="sug-titulo">${zona ? esc(zona) : esc(s.texto_borrador || "")}</div>` +
+      (datos ? `<div class="sug-datos">${datos}</div>` : "") +
+      `<div class="sug-pie"><span class="sug-pregunta">¿Solicitar a Senapred?</span><div class="sug-botones">` +
       `<button class="btn-descartar" data-sug="${esc(s.id)}" data-accion="descartar">Descartar</button>` +
-      `</div></div>`
+      `<button class="btn-aprobar" data-sug="${esc(s.id)}" data-accion="aprobar">Aprobar</button>` +
+      `</div></div></div>`
     );
   }
   const hora = horaDecision(s);
@@ -380,6 +418,7 @@ function renderRadio(est) {
   if (firma === firmaRadio) return; // no reconstruir cada segundo: se perdería el scroll
   firmaRadio = firma;
   let html = ""; // el aviso de que entra una transmisión ya está en el cuadro de arriba (barra de audio)
+  const ids = new Set(evs.map((e) => e.id));
   for (const e of evs) {
     const agente = e.fuente === "agente";
     const quien = agente ? "CENTRAL · AGENTE" : esc(e.emisor || "¿?");
@@ -387,7 +426,7 @@ function renderRadio(est) {
     const lugar = e.lugar_id ? lugaresPorId[e.lugar_id]?.nombre || e.lugar_id : null;
     const dudoso = !agente && e.confianza != null && e.confianza < 0.8;
     html +=
-      `<div class="msg ${agente ? "agente" : ""}"><div class="cab">` +
+      `<div class="msg ${agente ? "agente" : ""}${idsRadio.has(e.id) ? "" : " entra"}"><div class="cab">` +
       `<span>${esc(hhmm(e.t))}</span><b>${quien}</b>` +
       (e.audio_url ? `<button class="play" data-audio="${esc(e.audio_url)}">▶</button>` : "") +
       (!agente && e.confianza != null ? pildora(e.confianza) : "") +
@@ -398,6 +437,7 @@ function renderRadio(est) {
       (editando && editando.id === e.id ? editorCorreccion(e) : "") +
       `</div>`;
   }
+  idsRadio = ids;
   $("radio").innerHTML = html || '<div class="vacio">Sin mensajes</div>';
 }
 
