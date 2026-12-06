@@ -161,6 +161,15 @@ def caja_negra():
     return HTMLResponse("<h1>Caja negra</h1><p>Falta web/caja-negra.html.</p>")
 
 
+@app.get("/senapred")
+def vista_senapred():
+    """Vista de solo lectura para Senapred: solicitudes de evacuación, situación y registro."""
+    ruta = config.WEB_DIR / "senapred.html"
+    if ruta.exists():
+        return FileResponse(ruta)
+    return HTMLResponse("<h1>Vista Senapred</h1><p>Falta web/senapred.html.</p>")
+
+
 @app.websocket("/ws")
 async def ws(websocket: WebSocket):
     await websocket.accept()

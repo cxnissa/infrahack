@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Canal 0 · Vista Senapred</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="/web/style.css">
+<style>
+  /* Vista de solo lectura para Senapred: lo que no depende de estar escuchando la radio en el momento justo. */
+  #app { display: flex; flex-direction: column; height: 100%; }
+  header { position: relative; transition: background .4s; }
+  header .marca { font-family: var(--mono); font-size: 15px; font-weight: 600; letter-spacing: .12em; color: var(--acento); }
+  header .sep { width: 1px; height: 20px; background: var(--borde); }
+  header .incidente { font-weight: 500; }
+  header .sim { font-family: var(--mono); font-size: 12px; font-weight: 400; color: var(--texto-3); letter-spacing: .06em; text-transform: uppercase; }
+  .lectura { font-family: var(--mono); font-size: 11px; letter-spacing: .08em; color: var(--texto-2); border: 1px solid var(--borde); border-radius: 3px; padding: 2px 7px; }
+  #reloj { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-family: var(--mono); font-size: 24px; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+  #conexion { font-family: var(--mono); font-size: 12px; letter-spacing: .06em; color: var(--texto-2); }
+  #conexion.caido { color: var(--critico); }
+  #conexion.ok::first-letter { color: var(--critico); }
+  #aviso-nuevo { display: none; }
+  header.nueva { background: var(--critico); }
+  header.nueva .marca, header.nueva .sim, header.nueva #conexion, header.nueva .lectura { color: #fff; }
+  header.nueva .lectura { border-color: rgba(255,255,255,.5); }
+  header.nueva #aviso-nuevo { display: inline; font-family: var(--mono); font-size: 13px; font-weight: 600; letter-spacing: .1em; color: #fff; }
+  header.nueva .incidente { display: none; }
+
+  #cuerpo { flex: 1; display: flex; min-height: 0; position: relative; }
+  #mapa { flex: 1; min-width: 0; background: var(--fondo); }
+  #panel { width: 460px; display: flex; flex-direction: column; background: var(--panel); border-left: 1px solid var(--borde); overflow-y: auto; }
+  #panel h2 { margin: 0; padding: 16px 20px 6px; font-size: 12px; font-weight: 600; letter-spacing: .08em; color: var(--texto-2); }
+  #panel h2 ~ h2 { border-top: 1px solid var(--borde); margin-top: 8px; padding-top: 18px; }
+  #panel section { padding: 4px 20px 10px; }
+  .vacio { color: var(--texto-3); font-size: 13px; padding: 4px 0; }
+
+  .evac { margin: 0 -20px 8px; border-bottom: 4px solid var(--critico); }
+  .evac-cab { display: flex; align-items: center; padding: 7px 20px; background: var(--critico); color: #fff; font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: .1em; }
+  .evac-cab span:last-child { margin-left: auto; font-weight: 400; color: rgba(255,255,255,.8); font-size: 11px; }
+  .evac-cuerpo { padding: 12px 20px 14px; }
+  .evac-zona { font-size: 22px; font-weight: 600; line-height: 1.2; }
+  .evac-zona small { margin-left: 10px; font-family: var(--mono); font-size: 13px; font-weight: 400; color: var(--texto-2); }
+  .evac dl { display: grid; grid-template-columns: 150px 1fr; gap: 4px 10px; margin: 10px 0 0; font-size: 14px; }
+  .evac dt { color: var(--texto-2); font-family: var(--mono); font-size: 12px; padding-top: 2px; }
+  .evac dd { margin: 0; color: var(--texto); }
+  .evac .dist { color: var(--acento); font-family: var(--mono); }
+  .evac-pie { margin-top: 10px; font-size: 13px; color: var(--texto-2); }
+  .evaluacion { display: grid; grid-template-columns: 96px 1fr; column-gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--borde); }
+  .evaluacion::before { content: "EN EVALUACIÓN"; grid-row: 1 / span 2; padding-top: 3px; font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .04em; color: var(--ambar); }
+  .evaluacion .sub { font-family: var(--mono); font-size: 12px; color: var(--texto-2); margin-top: 2px; }
+
+  .fila { display: grid; grid-template-columns: 96px 1fr; column-gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--borde); line-height: 1.35; }
+  .fila:last-child { border-bottom: 0; }
+  .fila .et { padding-top: 3px; font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .06em; color: var(--texto-3); }
+  .fila .et.rojo { color: var(--critico); }
+  .fila .et.naranjo { color: var(--acento); }
+  .fila b { font-weight: 600; }
+  .fila .sub { font-family: var(--mono); font-size: 12px; color: var(--texto-2); margin-top: 2px; }
+
+  .reg { display: grid; grid-template-columns: 52px 1fr; column-gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--borde); font-size: 14px; line-height: 1.35; }
+  .reg:last-child { border-bottom: 0; }
+  .reg .h { font-family: var(--mono); font-size: 12px; color: var(--texto-2); padding-top: 1px; font-variant-numeric: tabular-nums; }
+  .reg.importante { color: var(--texto); font-weight: 600; }
+  .reg.importante .h { color: var(--critico); }
+
+  .entra { animation: entra .35s ease-out both; }
+  @keyframes entra { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .entra { animation: none; } }
+
+  .leaflet-container { font-family: var(--sans); }
+  .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) saturate(.35) brightness(.85) contrast(.9); }
+  .leaflet-control-attribution { background: rgba(14,17,22,.8) !important; color: var(--texto-3); }
+  .leaflet-control-attribution a { color: var(--texto-2); }
+  .leaflet-bar a { background: var(--panel); color: var(--texto); border-color: var(--borde); }
+  .leaflet-overlay-pane path { transition: fill-opacity .8s ease, stroke-opacity .8s ease; }
+  .etiqueta-unidad { background: var(--fondo); color: var(--texto); border: 1px solid var(--texto-3); border-radius: 3px; box-shadow: none; font-family: var(--mono); font-size: 13px; font-weight: 600; padding: 1px 6px; }
+  .etiqueta-unidad::before { display: none; }
+  .etiqueta-zona { background: var(--critico); color: #fff; border: 0; border-radius: 2px; box-shadow: none; font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: .06em; padding: 3px 8px; }
+  .etiqueta-zona::before { display: none; }
+  .icono-personas { width: 14px; height: 14px; margin: 6px; box-sizing: border-box; transform: rotate(45deg); background: var(--acento); border: 2.5px solid #fff; border-radius: 2px; box-shadow: 0 0 0 1px var(--fondo), 0 0 8px rgba(242,107,29,.8); }
+  .foco { animation: pulso 1.4s ease-in-out infinite; }
+  @keyframes pulso { 0%,100% { fill-opacity: .55; } 50% { fill-opacity: .2; } }
+  .pie { padding: 10px 20px 16px; margin-top: auto; font-size: 12px; color: var(--texto-3); border-top: 1px solid var(--borde); }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <span class="marca">CANAL 0</span>
+    <span class="sep"></span>
+    <span class="incidente">Vista Senapred · Incendio forestal Rodelillo <span class="sim">[simulación]</span></span>
+    <span id="aviso-nuevo">NUEVA SOLICITUD DE EVACUACIÓN</span>
+    <span id="reloj"></span>
+    <span class="estado"><span class="lectura">SOLO LECTURA</span> <span id="conexion"></span></span>
+  </header>
+  <div id="cuerpo">
+    <div id="mapa"></div>
+    <aside id="panel">
+      <h2>SOLICITUDES DE EVACUACIÓN</h2>
+      <section id="evacuaciones"></section>
+      <h2>SITUACIÓN ACTUAL</h2>
+      <section id="situacion"></section>
+      <h2>REGISTRO</h2>
+      <section id="registro"></section>
+      <div class="pie">Fuente: radio del Cuerpo de Bomberos, interpretada por Canal 0. Las solicitudes las aprueba una persona en la central de Bomberos.</div>
+    </aside>
+  </div>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const hhmm = (t) => (t || "").slice(11, 16);
+const TITULO = document.title;
+let lugares = {}, zonas = {}, map, capa, est = null;
+let firmaMapa = "", firmaPanel = "", vistos = new Set(), aprobadasVistas = null;
+
+const nombre = (id) => lugares[id]?.nombre || id || "?";
+
+function horaDecision(s) {
+  const ev = (est.eventos || []).find((e) => e.decision?.sugerencia_id === s.id && e.decision.accion === "aprobar");
+  return ev ? hhmm(ev.t) : "";
+}
+
+// ---------- Panel ----------
+function bloqueEvacuacion(s) {
+  const z = zonas[s.zona_id] || {};
+  const personas = (est.personas || []).some((p) => p.lugar_id === s.zona_id);
+  const hora = horaDecision(s);
+  return `<div class="evac" data-k="evac-${esc(s.id)}"><div class="evac-cab"><span>SOLICITUD DE EVACUACIÓN</span><span>SIMULADA</span></div>` +
+    `<div class="evac-cuerpo"><div class="evac-zona">${esc(s.zona_nombre || z.nombre || s.zona_id)}` +
+    (z.habitantes_aprox ? `<small>~${esc(z.habitantes_aprox)} hab.</small>` : "") + `</div><dl>` +
+    (s.distancia_m != null ? `<dt>Fuego</dt><dd class="dist">a ${esc(s.distancia_m)} m de la zona</dd>` : "") +
+    (personas ? `<dt>Personas</dt><dd>reportadas en la zona</dd>` : "") +
+    (z.punto_encuentro ? `<dt>Punto de encuentro</dt><dd>${esc(z.punto_encuentro)}</dd>` : "") +
+    `</dl><div class="evac-pie">Aprobada por la central de Bomberos${hora ? " · " + esc(hora) : ""}</div></div></div>`;
+}
+
+function renderPanel() {
+  const sugs = (est.sugerencias || []).filter((s) => s.tipo === "evacuacion");
+  const aprobadas = sugs.filter((s) => String(s.estado).startsWith("aprob"));
+  const pendientes = sugs.filter((s) => s.estado === "pendiente");
+
+  let evac = aprobadas.map(bloqueEvacuacion).join("");
+  evac += pendientes.map((s) => `<div class="evaluacion" data-k="eval-${esc(s.id)}"><div>Bomberos evalúa solicitar evacuación de <b>${esc(s.zona_nombre || nombre(s.zona_id))}</b></div>` +
+    `<div class="sub">fuego a ${esc(s.distancia_m)} m · aún no aprobada</div></div>`).join("");
+
+  const sit = [];
+  for (const f of est.focos || []) {
+    sit.push({ k: "foco", et: "FUEGO", cls: "naranjo", t: `En <b>${esc(nombre(f.lugar_id))}</b>` + (f.hacia ? `, avanza hacia <b>${esc(nombre(f.hacia))}</b>` : ""), sub: `intensidad ${esc({ bajo: "baja", medio: "media", alto: "alta" }[f.intensidad] || f.intensidad || "?")}` });
+  }
+  for (const p of est.personas || []) {
+    sit.push({ k: "per-" + p.id, et: "PERSONAS", cls: "rojo", t: `En riesgo en <b>${esc(nombre(p.lugar_id))}</b>`, sub: p.detalle || "" });
+  }
+  const unidades = est.unidades || [];
+  const sinReporte = unidades.filter((u) => u.alerta === "roja");
+  if (unidades.length) {
+    sit.push({ k: "unid", et: "UNIDADES", cls: "", t: `<b>${unidades.length}</b> en terreno: ${unidades.map((u) => esc(u.id)).join(", ")}`,
+      sub: sinReporte.length ? `sin reportar: ${sinReporte.map((u) => `${u.id} (${Math.floor(u.min_sin_reporte || 0)} min)`).join(", ")}` : "todas reportando" });
+  }
+
+  const reg = [];
+  for (const e of est.eventos || []) {
+    if (e.tipo === "decision" && e.decision?.accion === "aprobar") {
+      const zid = String(e.decision.sugerencia_id || "").replace(/^evac_/, "");
+      reg.push({ k: e.id, t: e.t, txt: `Bomberos solicita evacuación de ${nombre(zid)}`, imp: true });
+    }
+    if (e.fuente !== "radio") continue;
+    if (e.personas) reg.push({ k: e.id + "p", t: e.t, txt: `${e.emisor || "Una unidad"} reporta personas en riesgo en ${nombre(e.personas.lugar_id || e.lugar_id)}` + (e.personas.detalle ? `: ${e.personas.detalle}` : "") });
+    if (e.fuego) reg.push({ k: e.id + "f", t: e.t, txt: `Fuego en ${nombre(e.fuego.lugar_id || e.lugar_id)}` + (e.fuego.hacia ? `, avanza hacia ${nombre(e.fuego.hacia)}` : "") });
+  }
+
+  const firma = JSON.stringify([evac, sit, reg]);
+  if (firma === firmaPanel) return;
+  firmaPanel = firma;
+  $("evacuaciones").innerHTML = evac || '<div class="vacio">Sin solicitudes</div>';
+  $("situacion").innerHTML = sit.map((i) => `<div class="fila" data-k="${esc(i.k)}"><div class="et ${i.cls}">${i.et}</div><div>${i.t}</div>` +
+    (i.sub ? `<div></div><div class="sub">${esc(i.sub)}</div>` : "") + `</div>`).join("") || '<div class="vacio">Sin reportes de Bomberos</div>';
+  $("registro").innerHTML = reg.map((r) => `<div class="reg${r.imp ? " importante" : ""}" data-k="${esc(r.k)}"><div class="h">${esc(hhmm(r.t))}</div><div>${esc(r.txt)}</div></div>`).join("") ||
+    '<div class="vacio">Sin registros</div>';
+  // lo nuevo entra con un fundido (lo que ya estaba no se vuelve a animar)
+  const ahora = new Set();
+  for (const el of document.querySelectorAll("#panel [data-k]")) {
+    ahora.add(el.dataset.k);
+    if (vistos.size && !vistos.has(el.dataset.k)) el.classList.add("entra");
+  }
+  vistos = ahora.size ? ahora : new Set([""]);
+
+  // solicitud nueva: el encabezado se pone rojo y la pestaña lo anuncia
+  const ids = aprobadas.map((s) => s.id);
+  const nuevas = aprobadasVistas && ids.some((id) => !aprobadasVistas.includes(id));
+  aprobadasVistas = ids;
+  if (nuevas) {
+    document.querySelector("header").classList.add("nueva");
+    document.title = "● Solicitud de evacuación · " + TITULO;
+    clearTimeout(renderPanel.t);
+    renderPanel.t = setTimeout(() => { document.querySelector("header").classList.remove("nueva"); document.title = TITULO; }, 12000);
+  }
+}
+
+// ---------- Mapa ----------
+function renderMapa() {
+  const firma = JSON.stringify([est.unidades?.map((u) => [u.id, u.lat, u.lon, u.alerta]), est.focos, est.personas,
+    (est.sugerencias || []).map((s) => [s.zona_id, s.estado])]);
+  if (firma === firmaMapa) return;
+  firmaMapa = firma;
+  capa.clearLayers();
+  const aprobadas = new Set((est.sugerencias || []).filter((s) => String(s.estado).startsWith("aprob")).map((s) => s.zona_id));
+  const enRiesgo = new Set((est.sugerencias || []).filter((s) => s.estado !== "descartada").map((s) => s.zona_id));
+  for (const z of Object.values(zonas)) {
+    if (!enRiesgo.has(z.id)) continue;
+    const c = L.circle([z.lat, z.lon], { radius: z.radio_m, color: "#E5484D", weight: aprobadas.has(z.id) ? 2.5 : 1.5, fillColor: "#E5484D", fillOpacity: aprobadas.has(z.id) ? 0.3 : 0.18, interactive: false }).addTo(capa);
+    if (aprobadas.has(z.id)) c.bindTooltip("EVACUACIÓN SOLICITADA", { permanent: true, direction: "top", className: "etiqueta-zona", offset: [0, -8] });
+  }
+  for (const f of est.focos || []) {
+    if (f.lat == null) continue;
+    L.circle([f.lat, f.lon], { radius: { bajo: 40, medio: 70, alto: 110 }[f.intensidad] || 70, color: "#F26B1D", weight: 2, fillColor: "#F26B1D", fillOpacity: 0.5, className: "foco" }).addTo(capa);
+    if (f.hacia_lat != null) {
+      const fin = [f.hacia_lat, f.hacia_lon];
+      L.polyline([[f.lat, f.lon], fin], { color: "#F26B1D", weight: 3, dashArray: "8 8" }).addTo(capa);
+      const p1 = map.latLngToLayerPoint([f.lat, f.lon]), p2 = map.latLngToLayerPoint(fin);
+      const ang = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+      const lado = (d) => map.layerPointToLatLng(L.point(p2.x - 16 * Math.cos(ang + d), p2.y - 16 * Math.sin(ang + d)));
+      L.polyline([lado(0.45), fin, lado(-0.45)], { color: "#F26B1D", weight: 3 }).addTo(capa);
+    }
+  }
+  for (const p of est.personas || []) {
+    if (p.lat == null) continue;
+    L.marker([p.lat, p.lon], { icon: L.divIcon({ className: "", html: '<div class="icono-personas"></div>', iconSize: [26, 26], iconAnchor: [13, 13] }) })
+      .bindTooltip(esc(p.detalle || "Personas en riesgo")).addTo(capa);
+  }
+  for (const u of est.unidades || []) {
+    if (u.lat == null) continue;
+    const color = u.alerta === "roja" ? "#E5484D" : u.alerta === "amarilla" ? "#E0A325" : "#E6E9EE";
+    L.circleMarker([u.lat, u.lon], { radius: 9, color, weight: 2, fillColor: color, fillOpacity: 0.85 })
+      .bindTooltip(esc(u.id), { permanent: true, direction: "right", offset: [8, 0], className: "etiqueta-unidad" }).addTo(capa);
+  }
+}
+
+function render(e) {
+  est = e;
+  if (e.reloj) $("reloj").textContent = hhmm(e.reloj);
+  renderMapa();
+  renderPanel();
+}
+
+function conectar() {
+  const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
+  ws.onopen = () => { $("conexion").className = "ok"; $("conexion").textContent = "● EN VIVO"; };
+  ws.onmessage = (m) => { const msg = JSON.parse(m.data); if (msg.tipo === "estado") render(msg.estado); };
+  ws.onclose = () => { $("conexion").className = "caido"; $("conexion").textContent = "Reconectando…"; setTimeout(conectar, 2000); };
+  ws.onerror = () => ws.close();
+}
+
+async function iniciar() {
+  let datos = null;
+  try { datos = await (await fetch("/data/lugares.json")).json(); } catch (e) { console.warn("sin lugares:", e); }
+  for (const k of ["lugares", "grifos", "zonas_pobladas"]) for (const p of datos?.[k] || []) lugares[p.id] = p;
+  for (const z of datos?.zonas_pobladas || []) zonas[z.id] = z;
+  // un poco más alejado que la consola: Senapred mira la zona completa, no la calle
+  map = L.map("mapa", { zoomControl: true }).setView(datos?.centro || [-33.054, -71.583], (datos?.zoom || 17) - 1);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, keepBuffer: 6, attribution: "© OpenStreetMap" }).addTo(map);
+  capa = L.layerGroup().addTo(map);
+  map.on("zoomend", () => { firmaMapa = ""; if (est) renderMapa(); }); // la punta de la flecha depende del zoom
+  try { render(await (await fetch("/api/estado")).json()); } catch (e) { console.warn("sin estado:", e); }
+  conectar();
+}
+iniciar();
+</script>
+</body>
+</html>

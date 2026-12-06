@@ -155,6 +155,12 @@ def test_parte_md_y_caja_negra(cliente):
     assert cliente.get("/caja-negra").status_code == 200
 
 
+def test_vista_senapred(cliente):
+    r = cliente.get("/senapred")
+    assert r.status_code == 200
+    assert "Vista Senapred" in r.text
+
+
 def test_broadcast_saca_al_cliente_lento_sin_frenar_a_los_demas(monkeypatch):
     class Lento:
         async def send_json(self, m):
