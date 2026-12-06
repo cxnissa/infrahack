@@ -107,6 +107,16 @@ Tests: `pytest tests` (sin red).
 ### Persona B (Christel) · mapa y estado
 - Spec 02 tarea 1: `bus.py`, `estado/config.py`, `estado/reloj.py`, `server.py` mínimo.
 - Spec 03 tareas 1–5: mapa, paneles, corrección de eventos y tarjeta de evacuación (`web/index.html`, `web/app.js`).
+- Spec 02 tareas 3–5: `geo.py`, `motor.py`, `db.py`, `servicio.py`, rutas de B en `server.py`, loop de 1 s y `cargar_ejemplo`.
+- Spec 04: reglas de silencio, pedido sin respuesta, mensaje no entendido y sugerencia de evacuación (`estado/reglas.py`).
+- ✅ Spec 07, tarea 1 (caja negra): `estado/parte.py` (`generar_parte`) con test, y rutas `GET /api/linea_de_tiempo`, `GET /api/parte.md` (descarga) y `GET /caja-negra`.
+- ✅ Barra de audio en la consola: mientras suena un audio muestra quién habla y el texto; al terminar, el mensaje queda en RADIO.
+- ✅ Pendientes de la revisión ultra (`plan/PENDIENTES_CHRISTEL.md`), todos resueltos:
+  pedidos en rojo ya no se duplican en Atención; aprobar/descartar valida la sugerencia (404 si no existe, 409 si ya se decidió);
+  `bus.broadcast` en paralelo con límite de 2 s; los eventos se normalizan al guardar; una evacuación descartada reaparece si el fuego se acerca 100 m o más
+  (`EVAC_REAPARECE_M`; la decisión guarda `distancia_m`); la regla de "no se entendió" mira todos los eventos, no solo los últimos 30.
+- ⏳ **Falta:** `web/caja-negra.html` (spec 07 tarea 2; `web/style.css` no existe, usar estilos propios o los de `index.html`) y el link "Caja negra" en el encabezado de la consola. Mientras tanto `/caja-negra` muestra un aviso.
+- ⏭️ Siguiente: prueba de punta a punta con Cony, ensayar la demo 3 veces, video de respaldo y publicación en redes. Tests: `pytest tests` (126 pasan).
 
 ## Guion de demo
 1. Radio con estática: "Ciento cincuenta y uno a Central. En el lugar, fuego avanzando hacia pasaje 5, solicito apoyo de agua." → aparecen el carro, el foco y el pedido.

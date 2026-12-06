@@ -51,7 +51,7 @@ def _pedidos_sin_respuesta(estado: dict) -> None:
             })
 
 
-def _mensajes_no_entendidos(estado: dict) -> None:
+def _mensajes_no_entendidos(estado: dict, eventos: list[dict]) -> None:
     """Regla 3: el último mensaje de radio de cada unidad se entendió mal y nadie lo corrigió.
 
     Mira solo el evento MÁS RECIENTE de cada emisor. Por eso la alerta se apaga sola cuando la
@@ -59,7 +59,7 @@ def _mensajes_no_entendidos(estado: dict) -> None:
     (El "repita" por radio lo dispara la voz, spec 05; esto es solo el aviso en pantalla.)
     """
     vistos = set()
-    for ev in estado["eventos"]:  # del más nuevo al más antiguo
+    for ev in eventos:  # del más nuevo al más antiguo (todos, no solo la ventana de 30 de la pantalla)
         if ev.get("fuente") != "radio":
             continue
         emisor = ev.get("emisor")
@@ -77,7 +77,7 @@ def _mensajes_no_entendidos(estado: dict) -> None:
             })
 
 
-def _evacuacion(estado: dict, decisiones: dict, lugares: dict) -> None:
+def _evacuacion(estado: dict, decisiones: dict, lugares: dict, dist_descarte: dict) -> None:
     """Regla 4: fuego yendo hacia una zona poblada, o cerca de ella → SUGERIR evacuar.
 
     Nunca se envía sola: queda `pendiente` hasta que la operadora aprueba o descarta
@@ -94,6 +94,10 @@ def _evacuacion(estado: dict, decisiones: dict, lugares: dict) -> None:
         sug_id = f"evac_{zona['id']}"
         accion = decisiones.get(sug_id)
         est_sug = {"aprobar": "aprobada", "descartar": "descartada"}.get(accion, "pendiente")
+        # una sugerencia descartada vuelve a aparecer si el fuego se acercó mucho más desde que se descartó
+        d0 = dist_descarte.get(sug_id)
+        if est_sug == "descartada" and d0 is not None and d <= d0 - config.EVAC_REAPARECE_M:
+            est_sug = "pendiente"
         estado["sugerencias"].append({
             "id": sug_id,
             "tipo": "evacuacion",
@@ -125,12 +129,17 @@ def _hay_personas_en(zona: dict, personas: list[dict]) -> bool:
     return False
 
 
-def aplicar(estado: dict, decisiones: dict, ahora: datetime, lugares: dict) -> dict:
-    """Llena alertas, sugerencias y `alerta` de unidades y pedidos. Modifica y devuelve `estado`."""
+def aplicar(estado: dict, decisiones: dict, ahora: datetime, lugares: dict,
+            dist_descarte: dict | None = None, eventos: list[dict] | None = None) -> dict:
+    """Llena alertas, sugerencias y `alerta` de unidades y pedidos. Modifica y devuelve `estado`.
+
+    `dist_descarte`: sugerencia → distancia (m) del fuego cuando se descartó.
+    `eventos`: todos los eventos del más nuevo al más antiguo (por defecto, los de `estado["eventos"]`).
+    """
     estado["alertas"] = []
     estado["sugerencias"] = []
     _silencio_de_unidades(estado)
     _pedidos_sin_respuesta(estado)
-    _mensajes_no_entendidos(estado)
-    _evacuacion(estado, decisiones, lugares)
+    _mensajes_no_entendidos(estado, estado["eventos"] if eventos is None else eventos)
+    _evacuacion(estado, decisiones, lugares, dist_descarte or {})
     return estado

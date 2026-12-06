@@ -46,13 +46,24 @@ def test_corregir_evento_y_404(cliente):
     assert cliente.post("/api/eventos/ev_9999/corregir", json={"emisor": "151"}).status_code == 404
 
 
-def test_aprobar_y_descartar_registran_la_decision(cliente):
+def fuego_a_la_villa(cliente):
+    cliente.post("/api/evento", json=llegada(tipo="avance_fuego", fuego={"lugar_id": "pasaje_5", "hacia": "villa_alto_aromos"}))
+
+
+def test_aprobar_registra_la_decision_y_no_se_repite(cliente):
+    fuego_a_la_villa(cliente)
     a = cliente.post("/api/sugerencias/evac_villa_alto_aromos/aprobar")
+    assert a.status_code == 200 and a.json()["estado"] == "aprobada"
+    assert cliente.post("/api/sugerencias/evac_villa_alto_aromos/aprobar").status_code == 409  # doble clic
+    decisiones = [e for e in cliente.get("/api/linea_de_tiempo").json() if e["tipo"] == "decision"]
+    assert len(decisiones) == 1
+
+
+def test_descartar_y_sugerencia_inexistente(cliente):
+    assert cliente.post("/api/sugerencias/evac_nada/aprobar").status_code == 404
+    fuego_a_la_villa(cliente)
     d = cliente.post("/api/sugerencias/evac_villa_alto_aromos/descartar")
-    assert a.status_code == d.status_code == 200
-    assert a.json()["estado"] == "aprobada" and d.json()["estado"] == "descartada"
-    tipos = [(e["tipo"], e["decision"]["accion"]) for e in cliente.get("/api/linea_de_tiempo").json()]
-    assert tipos == [("decision", "aprobar"), ("decision", "descartar")]
+    assert d.status_code == 200 and d.json()["estado"] == "descartada"
 
 
 def test_decision_avisa_al_bus(cliente):
@@ -62,6 +73,7 @@ def test_decision_avisa_al_bus(cliente):
         recibidas.append(sug)
 
     bus.on("decision", handler)
+    fuego_a_la_villa(cliente)
     cliente.post("/api/sugerencias/evac_villa_alto_aromos/aprobar")
     assert recibidas and recibidas[0]["id"] == "evac_villa_alto_aromos"
 
@@ -132,3 +144,31 @@ def test_tick_difunde_y_avisa_alertas_nuevas(cliente, monkeypatch):
 
     asyncio.run(correr())
     assert avisadas == ["a1", "a2"]
+
+
+def test_parte_md_y_caja_negra(cliente):
+    cliente.post("/api/evento", json=llegada(t="2026-12-06T15:41:00", confianza=0.9, pedido={"recurso": "agua", "estado": "pendiente"}))
+    r = cliente.get("/api/parte.md")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/markdown")
+    assert "attachment" in r.headers["content-disposition"]
+    assert "# Parte de emergencia" in r.text and "151 → " not in r.text.split("## Resumen")[0]
+    assert cliente.get("/caja-negra").status_code == 200
+
+
+def test_broadcast_saca_al_cliente_lento_sin_frenar_a_los_demas(monkeypatch):
+    class Lento:
+        async def send_json(self, m):
+            await asyncio.sleep(10)
+
+    class Rapido:
+        def __init__(self):
+            self.recibido = []
+
+        async def send_json(self, m):
+            self.recibido.append(m)
+
+    lento, rapido = Lento(), Rapido()
+    monkeypatch.setattr(bus, "TIMEOUT_ENVIO", 0.05)
+    monkeypatch.setattr(bus, "_clientes", {lento, rapido})
+    asyncio.run(bus.broadcast({"tipo": "estado"}))
+    assert rapido.recibido == [{"tipo": "estado"}] and bus._clientes == {rapido}

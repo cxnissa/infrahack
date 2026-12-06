@@ -282,6 +282,7 @@ function renderAtencion(est) {
   for (const a of alertas) items.push({ nivel: a.nivel, texto: a.nivel === "roja" ? a.texto.toUpperCase() : a.texto });
   for (const p of est.pedidos || []) {
     if (p.estado !== "pendiente") continue;
+    if (p.alerta === "roja") continue; // ya sale como alerta roja (reglas.py): no repetirlo
     const t = `Pedido de ${p.recurso} · ${p.emisor} · ${Math.floor(p.min_esperando || 0)} min sin respuesta`;
     items.push({ nivel: p.alerta, texto: p.alerta === "roja" ? t.toUpperCase() : t });
   }

@@ -88,13 +88,46 @@ def test_corregir_evento_inexistente():
         servicio.corregir_evento("ev_0042", {"emisor": "151"})
 
 
+def fuego_hacia_la_villa():
+    servicio.registrar_evento({**llegada(), "tipo": "avance_fuego",
+                               "fuego": {"lugar_id": "pasaje_5", "hacia": "villa_alto_aromos"}})
+
+
 def test_decidir_sugerencia_registra_el_evento_decision():
+    fuego_hacia_la_villa()
     sug = servicio.decidir_sugerencia("evac_villa_alto_aromos", "aprobar")
     assert sug["id"] == "evac_villa_alto_aromos" and sug["estado"] == "aprobada"
     ev = db.listar()[-1]
     assert ev["tipo"] == "decision" and ev["fuente"] == "operadora"
-    assert ev["decision"] == {"sugerencia_id": "evac_villa_alto_aromos", "accion": "aprobar"}
-    assert servicio.decidir_sugerencia("x", "descartar")["estado"] == "descartada"
+    d = ev["decision"]
+    assert d["sugerencia_id"] == "evac_villa_alto_aromos" and d["accion"] == "aprobar"
+    assert d["distancia_m"] is not None  # sirve para que una evacuación descartada pueda reaparecer
+
+
+def test_decidir_sugerencia_inexistente_o_ya_decidida_no_guarda_nada():
+    with pytest.raises(KeyError):
+        servicio.decidir_sugerencia("evac_no_existe", "aprobar")
+    fuego_hacia_la_villa()
+    servicio.decidir_sugerencia("evac_villa_alto_aromos", "aprobar")
+    n = len(db.listar())
+    with pytest.raises(ValueError):
+        servicio.decidir_sugerencia("evac_villa_alto_aromos", "aprobar")  # doble clic
+    assert len(db.listar()) == n
+
+
+def test_registrar_evento_mal_formado_no_rompe_el_estado():
+    ev = servicio.registrar_evento(llegada(pedido="agua", fuego=[1], personas=3, confianza="alta", emisor=151))
+    assert ev["pedido"] is None and ev["fuego"] is None and ev["personas"] is None
+    assert ev["confianza"] is None and ev["emisor"] == "151"
+    assert servicio.estado_actual()["unidades"][0]["id"] == "151"
+    assert servicio.registrar_evento(llegada(confianza=7))["confianza"] == 1.0
+
+
+def test_corregir_evento_tambien_se_normaliza():
+    ev = servicio.registrar_evento(llegada())
+    out = servicio.corregir_evento(ev["id"], {"pedido": "agua"})
+    assert out["pedido"] is None and out["corregido"] is True
+    servicio.estado_actual()
 
 
 def test_decidir_sugerencia_con_accion_invalida():

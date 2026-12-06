@@ -201,3 +201,35 @@ def test_sin_personas_el_texto_no_las_menciona(lugares):
 def test_8_las_sugerencias_tambien_son_deterministas(ejemplo, lugares):
     a, b = estado(ejemplo, lugares, 5), estado(ejemplo, lugares, 5)
     assert a["sugerencias"] == b["sugerencias"] and a["alertas"] == b["alertas"]
+
+
+def _descartada_a(distancia_m, ejemplo, lugares, fuego_en):
+    """Fuego yendo hacia la villa, descartado a `distancia_m`; luego el fuego pasa a `fuego_en`."""
+    base = [{**ejemplo[4], "id": "ev_0001"}]
+    dec = {"id": "ev_0002", "t": "2026-12-06T15:52:00", "fuente": "operadora", "emisor": "Central",
+           "tipo": "decision", "decision": {"sugerencia_id": "evac_villa_alto_aromos", "accion": "descartar",
+                                            "distancia_m": distancia_m}}
+    mov = {"id": "ev_0003", "t": "2026-12-06T15:54:00", "fuente": "radio", "emisor": "151", "tipo": "avance_fuego",
+           "fuego": {"lugar_id": fuego_en, "hacia": "villa_alto_aromos"}, "confianza": 0.9}
+    return construir_estado(base + [dec, mov], hora("15:55"), lugares)
+
+
+def test_descartada_reaparece_si_el_fuego_se_acerca_mucho(ejemplo, lugares):
+    est = _descartada_a(900, ejemplo, lugares, "pasaje_5")  # descartó a 900 m; ahora está a ~230 m
+    assert [s["estado"] for s in est["sugerencias"]] == ["pendiente"]
+    assert alertas(est, "evacuacion")
+
+
+def test_descartada_sigue_descartada_si_el_fuego_no_se_acerco(ejemplo, lugares):
+    est = _descartada_a(250, ejemplo, lugares, "pasaje_5")  # ~230 m: casi igual que cuando se descartó
+    assert [s["estado"] for s in est["sugerencias"]] == ["descartada"]
+
+
+def test_no_entendido_se_detecta_aunque_el_evento_salga_de_la_ventana_de_30(lugares):
+    from estado.motor import MAX_EVENTOS
+    dudoso = {"id": "ev_0000", "t": "2026-12-06T15:41:00", "fuente": "radio", "emisor": "151",
+              "tipo": "otro", "confianza": 0.2, "corregido": False}
+    ruido = [{"id": f"ev_{i:04d}", "t": "2026-12-06T15:42:00", "fuente": "agente", "emisor": "Central",
+              "tipo": "mensaje_agente", "confianza": 1.0} for i in range(1, MAX_EVENTOS + 5)]
+    est = construir_estado([dudoso] + ruido, hora("15:45"), lugares)
+    assert [a["ref"] for a in alertas(est, "baja_confianza")] == ["ev_0000"]

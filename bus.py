@@ -1,4 +1,5 @@
 """Bus compartido: WebSockets conectados + eventos internos entre las dos mitades (contrato §6)."""
+import asyncio
 
 _clientes: set = set()           # WebSockets conectados
 _handlers: dict[str, list] = {}  # nombre → funciones async
@@ -18,13 +19,21 @@ async def emitir(nombre: str, data: dict):
             print(f"[bus] error en handler de '{nombre}':", e)
 
 
+TIMEOUT_ENVIO = 2  # segundos: un navegador dormido no puede frenar el loop de 1 s
+
+
+async def _enviar(ws, msg: dict) -> bool:
+    try:
+        await asyncio.wait_for(ws.send_json(msg), TIMEOUT_ENVIO)
+        return True
+    except Exception:  # caído, lento o con error
+        return False
+
+
 async def broadcast(msg: dict):
-    """Manda `msg` a todos los WebSockets conectados; saca los que se cayeron."""
-    caidos = []
-    for ws in list(_clientes):
-        try:
-            await ws.send_json(msg)
-        except Exception:
-            caidos.append(ws)
-    for ws in caidos:
-        _clientes.discard(ws)
+    """Manda `msg` a todos los WebSockets conectados a la vez; saca los que fallan o tardan más de 2 s."""
+    clientes = list(_clientes)
+    resultados = await asyncio.gather(*(_enviar(ws, msg) for ws in clientes))
+    for ws, ok in zip(clientes, resultados):
+        if not ok:
+            _clientes.discard(ws)

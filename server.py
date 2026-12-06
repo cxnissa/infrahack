@@ -10,12 +10,13 @@ from contextlib import asynccontextmanager
 
 import uvicorn
 from fastapi import Body, FastAPI, HTTPException, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 import bus
 from estado import config, db, reloj, servicio
+from estado.parte import generar_parte
 
 _tareas: set = set()  # referencias para que asyncio no descarte tareas en segundo plano
 
@@ -99,7 +100,12 @@ async def api_corregir(ev_id: str, cambios: dict = Body(...)):
 
 
 async def _decidir(sug_id: str, accion: str) -> dict:
-    sug = servicio.decidir_sugerencia(sug_id, accion)
+    try:
+        sug = servicio.decidir_sugerencia(sug_id, accion)
+    except KeyError:
+        raise HTTPException(404, f"No existe la sugerencia {sug_id}")
+    except ValueError as e:
+        raise HTTPException(409, str(e))
     await difundir_estado()
     _lanzar(bus.emitir("decision", sug))  # el agente anuncia por radio sin hacer esperar a la operadora
     return sug
@@ -137,6 +143,22 @@ async def api_reset():
 def api_linea_de_tiempo():
     """Todos los eventos en orden (insumo de la spec 07)."""
     return db.listar()
+
+
+@app.get("/api/parte.md")
+def api_parte():
+    """El parte de la emergencia en Markdown (spec 07), listo para descargar."""
+    texto = generar_parte(db.listar(), servicio.estado_actual(), servicio.lugares())
+    return Response(texto, media_type="text/markdown; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="parte.md"'})
+
+
+@app.get("/caja-negra")
+def caja_negra():
+    ruta = config.WEB_DIR / "caja-negra.html"
+    if ruta.exists():
+        return FileResponse(ruta)
+    return HTMLResponse("<h1>Caja negra</h1><p>Falta web/caja-negra.html.</p>")
 
 
 @app.websocket("/ws")

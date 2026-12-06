@@ -13,6 +13,7 @@ SILENCIO_ROJA_MIN = 8
 PEDIDO_ROJA_MIN = 5
 EVAC_UMBRAL_M = 200
 CONFIANZA_MIN = 0.6
+EVAC_REAPARECE_M = 100  # una evacuación descartada reaparece si el fuego se acerca esto o más
 
 # Rutas
 DATA_DIR = RAIZ / "data"

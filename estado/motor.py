@@ -65,6 +65,7 @@ def construir_estado(eventos: list[dict], ahora: datetime, lugares: dict) -> dic
     foco: dict | None = None
     personas: list[dict] = []
     decisiones: dict[str, str] = {}
+    dist_descarte: dict[str, float] = {}  # distancia del fuego (m) cuando se descartó cada sugerencia
     n_pedido = 0
     n_persona = 0
 
@@ -159,6 +160,8 @@ def construir_estado(eventos: list[dict], ahora: datetime, lugares: dict) -> dic
             d = ev["decision"]
             if d.get("sugerencia_id"):
                 decisiones[d["sugerencia_id"]] = d.get("accion")
+                if isinstance(d.get("distancia_m"), (int, float)):
+                    dist_descarte[d["sugerencia_id"]] = d["distancia_m"]
 
     # 7. Cálculos que dependen de la hora
     for u in unidades.values():
@@ -178,5 +181,5 @@ def construir_estado(eventos: list[dict], ahora: datetime, lugares: dict) -> dic
         "eventos": list(reversed(eventos[-MAX_EVENTOS:])),
     }
     if reglas is not None:
-        estado = reglas.aplicar(estado, decisiones, ahora, lugares)
+        estado = reglas.aplicar(estado, decisiones, ahora, lugares, dist_descarte, list(reversed(eventos)))
     return estado
