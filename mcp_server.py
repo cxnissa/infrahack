@@ -149,7 +149,9 @@ def _fmt_evento(ev: dict) -> str:
 def _fmt_sugerencias(e: dict) -> str:
     sug = [s for s in e.get("sugerencias") or [] if s.get("estado") == "pendiente"]
     if not sug:
-        return "No hay sugerencias de evacuación pendientes."
+        return ("No hay sugerencias de evacuación pendientes. El sistema las genera solo cuando "
+                "el fuego se acerca a una zona poblada; que no haya ninguna no significa que se "
+                "haya perdido un pedido de evacuación. Solo la operadora puede aprobar o descartar.")
     L = [f"{_plural(len(sug), 'sugerencia pendiente', 'sugerencias pendientes')} de aprobación:"]
     for s in sug:
         L.append(f"- Evacuar {_lugar(s.get('zona_id'))} (fuego a {s.get('distancia_m', '?')} m). "

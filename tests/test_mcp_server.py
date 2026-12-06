@@ -75,3 +75,9 @@ def test_servidor_apagado(monkeypatch):
 def test_sin_pedidos(monkeypatch):
     monkeypatch.setattr(m, "_get", lambda r: {"pedidos": []})
     assert m.pedidos_pendientes() == "No hay pedidos pendientes."
+
+
+def test_sugerencias_vacias_explica(monkeypatch):
+    monkeypatch.setattr(m, "_get", lambda r: {"sugerencias": []})
+    t = m.sugerencias_pendientes()
+    assert "No hay sugerencias" in t and "no significa" in t
