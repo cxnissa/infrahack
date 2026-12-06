@@ -20,14 +20,16 @@ html, body { margin: 0; height: 100%; font-family: var(--sans); font-size: 15px;
 header { display: flex; align-items: center; gap: 16px; padding: 0 16px; height: 48px; box-sizing: border-box; background: var(--panel); border-bottom: 1px solid var(--borde); font-size: 15px; font-weight: 600; }
 header .estado { margin-left: auto; display: flex; align-items: center; gap: 14px; font-size: 13px; color: var(--texto-2); }
 .vacio { color: var(--texto-3); font-size: 13px; padding: 4px 0; }
-.msg { padding: 7px 10px; margin: 6px 0; border-radius: var(--r); background: var(--panel-2); border: 1px solid var(--borde); border-left: 3px solid var(--borde); font-size: 15px; line-height: 1.35; }
-.msg.agente { background: var(--panel-2); border-left-color: var(--agente); }
-.msg .cab { font-size: 12px; color: var(--texto-2); margin-bottom: 3px; display: flex; gap: 8px; align-items: center; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.msg { position: relative; padding: 10px 44px 10px 0; margin: 0; border-bottom: 1px solid var(--borde); font-size: 15px; line-height: 1.4; }
+.msg .cab { font-size: 12px; color: var(--texto-2); margin-bottom: 2px; display: flex; gap: 10px; align-items: baseline; font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .msg .cab b { color: var(--texto); font-weight: 600; letter-spacing: .02em; }
-.pill { padding: 0 6px; border-radius: 3px; font-size: 11px; font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 500; border: 1px solid; background: transparent; }
-.pill.verde { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
-.pill.ambar { color: var(--ambar); border-color: color-mix(in srgb, var(--ambar) 45%, transparent); }
-.pill.rojo { color: var(--critico); border-color: color-mix(in srgb, var(--critico) 55%, transparent); }
-.play { background: transparent; color: var(--texto-2); border: 1px solid var(--borde); border-radius: 3px; cursor: pointer; padding: 0 7px; font-size: 11px; line-height: 16px; }
-.play:hover { color: var(--texto); border-color: var(--texto-3); }
+.msg.agente .cab b { color: var(--agente); }
+.pill { font-size: 11px; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.pill.verde { color: var(--texto-3); }
+.pill.ambar { color: var(--ambar); }
+.pill.rojo { color: var(--critico); }
+.pill.ambar::after, .pill.rojo::after { content: " · dudoso"; }
+.play { background: none; border: 0; padding: 0 2px; color: var(--texto-2); cursor: pointer; font-size: 12px; }
+.play:hover { color: var(--texto); }
+.msg .play[data-audio] { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); font-size: 20px; line-height: 1; padding: 6px; }
 .corr { font-size: 11px; color: var(--ok); }

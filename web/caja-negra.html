@@ -10,18 +10,20 @@
 <link rel="stylesheet" href="/web/style.css">
 <style>
   body { overflow-y: auto; height: auto; }
-  header a { font-size: 15px; color: #4fc3f7; text-decoration: none; }
-  header .descarga { margin-left: auto; background: #2c3644; color: #fff; padding: 6px 14px; border-radius: 5px; font-weight: 600; }
-  header .descarga:hover { background: #3a4452; }
+  header a { font-size: 14px; font-weight: 500; color: var(--texto-2); text-decoration: none; }
+  header a:hover { color: var(--texto); }
+  header .descarga { margin-left: auto; color: var(--texto); padding: 5px 12px; border: 1px solid var(--texto-3); border-radius: var(--r); }
+  header .descarga:hover { background: var(--panel-2); border-color: var(--texto-2); }
   main { max-width: 900px; margin: 0 auto; padding: 8px 16px 40px; }
-  #resumen { color: #8a94a3; font-size: 14px; margin: 4px 0 12px; }
+  #resumen { color: var(--texto-2); font-family: var(--mono); font-size: 14px; margin: 4px 0 12px; }
   .fila { display: flex; gap: 14px; align-items: flex-start; }
-  .hora { width: 54px; flex: none; text-align: right; padding-top: 14px; font-variant-numeric: tabular-nums; color: #8a94a3; font-size: 15px; }
-  .fila .msg { flex: 1; margin: 6px 0; border-left: 4px solid #3a4452; }
-  .fila .msg.agente { border-left-color: #4fc3f7; }
-  .fila .msg.operadora { background: #14361d; border-left-color: #66bb6a; font-weight: 600; }
-  .fila .msg .motivo { color: #8a94a3; font-size: 13px; font-weight: 400; margin-top: 3px; }
-  .aviso { color: #6b7380; font-size: 13px; margin-top: 18px; }
+  .fila { border-bottom: 1px solid var(--borde); }
+  .hora { width: 54px; flex: none; text-align: right; padding-top: 11px; font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--texto-2); font-size: 13px; }
+  .fila .msg { flex: 1; border-bottom: 0; }
+  .fila .msg.operadora { color: var(--ok); font-weight: 600; }
+  .fila .msg.operadora .cab b { color: var(--ok); }
+  .fila .msg .motivo { color: var(--texto-2); font-size: 13px; font-weight: 400; margin-top: 3px; }
+  .aviso { color: var(--texto-3); font-size: 13px; margin-top: 18px; }
 </style>
 </head>
 <body>
@@ -59,7 +61,7 @@ function textoDe(e) {
 
 function tarjeta(e) {
   const fuente = e.fuente === "agente" ? "agente" : e.fuente === "operadora" ? "operadora" : "radio";
-  const quien = fuente === "agente" ? "CENTRAL · agente 🤖" : fuente === "operadora" ? "OPERADORA" : esc(e.emisor || "¿?");
+  const quien = fuente === "agente" ? "CENTRAL · AGENTE" : fuente === "operadora" ? "OPERADORA" : esc(e.emisor || "¿?");
   const para = e.receptor && fuente !== "operadora" ? ` → ${esc(e.receptor)}` : "";
   const lugar = e.lugar_id ? nombres[e.lugar_id] || e.lugar_id : null;
   return (
@@ -69,7 +71,7 @@ function tarjeta(e) {
     (fuente === "radio" && e.confianza != null ? pildora(e.confianza) : "") +
     (e.corregido ? `<span class="corr">corregido por la operadora</span>` : "") +
     `</div>${esc(textoDe(e))}` +
-    (lugar ? `<div class="motivo">📍 ${esc(lugar)}</div>` : "") +
+    (lugar ? `<div class="motivo">${esc(lugar)}</div>` : "") +
     (fuente === "agente" && e.detalle ? `<div class="motivo">${esc(e.detalle)}</div>` : "") +
     `</div></div>`
   );

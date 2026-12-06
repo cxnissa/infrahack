@@ -288,40 +288,56 @@ function hhmm(t) {
 }
 
 function renderAtencion(est) {
-  const items = [];
-  const alertas = [...(est.alertas || [])].sort((a, b) => (b.nivel === "roja") - (a.nivel === "roja"));
-  for (const a of alertas) items.push({ nivel: a.nivel, texto: a.texto });
-  for (const p of est.pedidos || []) {
-    if (p.estado !== "pendiente") continue;
-    if (p.alerta === "roja") continue; // ya sale como alerta roja (reglas.py): no repetirlo
-    const t = `Pedido de ${p.recurso} · ${p.emisor} · ${Math.floor(p.min_esperando || 0)} min sin respuesta`;
-    items.push({ nivel: p.alerta, texto: t });
-  }
   const esperar = escuchandoUnidad();
   const sugs = (est.sugerencias || []).filter(
     (s) => (s.estado === "pendiente" && !esperar) || String(s.estado).startsWith("aprob"));
+  const conTarjeta = new Set(sugs.map((s) => s.id));
+  const items = [];
+  const alertas = [...(est.alertas || [])].sort((a, b) => (b.nivel === "roja") - (a.nivel === "roja"));
+  for (const a of alertas) {
+    if (a.tipo === "evacuacion" && conTarjeta.has(a.ref)) continue; // ya está la tarjeta: no repetirla
+    items.push({ nivel: a.nivel, texto: a.texto });
+  }
+  for (const p of est.pedidos || []) {
+    if (p.estado !== "pendiente") continue;
+    if (p.alerta === "roja") continue; // ya sale como alerta roja (reglas.py): no repetirlo
+    items.push({ nivel: p.alerta, texto: `Pedido de ${p.recurso} · ${p.emisor}`, extra: `${Math.floor(p.min_esperando || 0)} min sin respuesta` });
+  }
   const firma = JSON.stringify([items, sugs]);
   if (firma === firmaAtencion) return;
   firmaAtencion = firma;
   let html = sugs.map(tarjetaSugerencia).join("");
-  html += items.map((i) => `<div class="atn ${esc(i.nivel || "")}">${esc(i.texto)}</div>`).join("");
+  html += items
+    .map((i) => `<div class="atn ${esc(i.nivel || "")}"><span>${esc(i.texto)}</span>` +
+      (i.extra ? `<span class="atn-extra">${esc(i.extra)}</span>` : "") + `</div>`)
+    .join("");
   $("atencion").innerHTML = html || '<div class="vacio">Sin pendientes</div>';
 }
 
+function horaDecision(s) {
+  if (s.t_decision) return hhmm(s.t_decision);
+  const ev = (ultimoEstado?.eventos || []).find((e) => e.decision?.sugerencia_id === s.id);
+  return ev ? hhmm(ev.t) : "";
+}
+
 function tarjetaSugerencia(s) {
+  const zona = lugaresPorId[s.zona_id]?.nombre;
   if (s.estado === "pendiente") {
     return (
-      `<div class="sug"><div class="sug-titulo">¿Solicitar evacuación a Senapred?</div>` +
-      `<div>${esc(s.texto_borrador || "")}</div>` +
-      (s.distancia_m != null ? `<div class="sug-dist">Fuego a ${esc(s.distancia_m)} m de la zona</div>` : "") +
+      `<div class="sug"><div class="sug-cab"><div class="sug-titulo">¿Solicitar evacuación a Senapred?</div><span class="sim-tag">SIMULACIÓN</span></div>` +
+      `<div>${zona ? `Alerta de evacuación para ${esc(zona)}.` : esc(s.texto_borrador || "")}</div>` +
+      (s.distancia_m != null ? `<div class="sug-dist">Incendio forestal a ${esc(s.distancia_m)} m</div>` : "") +
       `<div class="sug-botones">` +
       `<button class="btn-aprobar" data-sug="${esc(s.id)}" data-accion="aprobar">Aprobar</button>` +
       `<button class="btn-descartar" data-sug="${esc(s.id)}" data-accion="descartar">Descartar</button>` +
       `</div></div>`
     );
   }
-  const hora = s.t_decision ? " " + hhmm(s.t_decision) : "";
-  return `<div class="sug aprobada">✔ Solicitud enviada a Senapred (SIMULADA) · aprobada por la operadora${esc(hora)}</div>`;
+  const hora = horaDecision(s);
+  return (
+    `<div class="sug aprobada"><div class="sug-cab"><div>✔ Solicitud enviada a Senapred</div><span class="sim-tag">SIMULADO</span></div>` +
+    `<div class="sug-meta">${zona ? esc(zona) + " · " : ""}Aprobado por la operadora${hora ? " · " + esc(hora) : ""}</div></div>`
+  );
 }
 
 function pildora(c) {
