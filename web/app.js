@@ -442,7 +442,7 @@ let clavesAtencion = new Set(); // lo que ya estaba en pantalla: solo lo nuevo e
 function renderAtencion(est) {
   const esperar = escuchandoUnidad();
   const sugs = (est.sugerencias || []).filter(
-    (s) => s.estado === "pendiente" && !esperar);
+    (s) => (s.estado === "pendiente" && !esperar) || String(s.estado).startsWith("aprob"));
   const conTarjeta = new Set(sugs.map((s) => s.id));
   const items = [];
   const alertas = [...(est.alertas || [])].sort((a, b) => (b.nivel === "roja") - (a.nivel === "roja"));
@@ -472,9 +472,15 @@ function renderAtencion(est) {
   escalonar($("atencion"));
 }
 
+function horaDecision(s) {
+  if (s.t_decision) return hhmm(s.t_decision);
+  const ev = (ultimoEstado?.eventos || []).find((e) => e.decision?.sugerencia_id === s.id);
+  return ev ? hhmm(ev.t) : "";
+}
+
 function tarjetaSugerencia(s) {
   const zona = s.zona_nombre || lugaresPorId[s.zona_id]?.nombre;
-  if (s.estado === "pendiente") { // la aprobada no se muestra: Central la anuncia por radio y queda en la caja negra
+  if (s.estado === "pendiente") {
     const personas = (ultimoEstado?.personas || []).some((p) => p.lugar_id === s.zona_id);
     const datos = [
       s.distancia_m != null ? `<span class="sug-dist">Fuego a ${esc(s.distancia_m)} m</span>` : "",
@@ -491,7 +497,11 @@ function tarjetaSugerencia(s) {
       `</div></div></div>`
     );
   }
-  return "";
+  const hora = horaDecision(s);
+  return (
+    `<div class="sug aprobada"><div class="sug-cab"><div>Solicitud enviada a Senapred</div><span class="sim-tag">SIMULADO</span></div>` +
+    `<div class="sug-meta">${zona ? esc(zona) + " · " : ""}Aprobado por la operadora${hora ? " · " + esc(hora) : ""}</div></div>`
+  );
 }
 
 function pildora(c) {
