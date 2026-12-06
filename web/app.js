@@ -34,11 +34,11 @@ function crearMapa(datos) {
 function dibujarCapasFijas(datos) {
   if (!datos) return;
   for (const z of datos.zonas_pobladas || []) {
-    zonasCirculos[z.id] = L.circle([z.lat, z.lon], { radius: z.radio_m, color: "#666", weight: 2, fillColor: "#888", fillOpacity: 0.15 })
+    zonasCirculos[z.id] = L.circle([z.lat, z.lon], { radius: z.radio_m, color: "#8B95A3", weight: 1.5, fillColor: "#8B95A3", fillOpacity: 0.12 })
       .bindTooltip(z.nombre).addTo(map);
   }
   for (const g of datos.grifos || []) {
-    L.circleMarker([g.lat, g.lon], { radius: 5, color: "#1565c0", fillColor: "#2196f3", fillOpacity: 1, weight: 1 })
+    L.circleMarker([g.lat, g.lon], { radius: 5, color: "#0E1116", fillColor: "#5AA9E6", fillOpacity: 1, weight: 1.5 })
       .bindTooltip(g.nombre).addTo(map);
   }
 }
@@ -92,7 +92,7 @@ function activarEditor() {
 }
 
 // ---------- Render del estado (capas dinámicas) ----------
-const COLOR_UNIDAD = { roja: "#e53935", amarilla: "#f9a825", normal: "#0d1b3d" };
+const COLOR_UNIDAD = { roja: "#E5484D", amarilla: "#E0A325", normal: "#E6E9EE" };
 const RADIO_FOCO = { bajo: 40, medio: 70, alto: 110 };
 let capaUnidades, capaFocos, capaPersonas;
 let ultimoEstado = null;
@@ -131,9 +131,9 @@ function dibujarFocos(est) {
     if (!pos) continue;
     L.circle(pos, {
       radius: RADIO_FOCO[f.intensidad] || RADIO_FOCO.medio,
-      color: "#d84315",
+      color: "#F26B1D",
       weight: 2,
-      fillColor: "#ff6d00",
+      fillColor: "#F26B1D",
       fillOpacity: 0.5,
       className: "foco",
     })
@@ -141,14 +141,14 @@ function dibujarFocos(est) {
       .addTo(capaFocos);
     if (f.hacia_lat != null && f.hacia_lon != null) {
       const fin = [f.hacia_lat, f.hacia_lon];
-      L.polyline([pos, fin], { color: "#d84315", weight: 3, dashArray: "8 8" }).addTo(capaFocos);
+      L.polyline([pos, fin], { color: "#F26B1D", weight: 3, dashArray: "8 8" }).addTo(capaFocos);
       // punta de flecha calculada en píxeles (se redibuja al hacer zoom)
       const p1 = map.latLngToLayerPoint(pos);
       const p2 = map.latLngToLayerPoint(fin);
       const ang = Math.atan2(p2.y - p1.y, p2.x - p1.x);
       const lado = (d) =>
         map.layerPointToLatLng(L.point(p2.x - 16 * Math.cos(ang + d), p2.y - 16 * Math.sin(ang + d)));
-      L.polyline([lado(0.45), fin, lado(-0.45)], { color: "#d84315", weight: 3 }).addTo(capaFocos);
+      L.polyline([lado(0.45), fin, lado(-0.45)], { color: "#F26B1D", weight: 3 }).addTo(capaFocos);
     }
   }
 }
@@ -173,8 +173,8 @@ function actualizarZonas(est) {
       .map((s) => s.zona_id)
   );
   for (const [id, c] of Object.entries(zonasCirculos)) {
-    if (enRiesgo.has(id)) c.setStyle({ color: "#e53935", fillColor: "#e53935", fillOpacity: 0.3 });
-    else c.setStyle({ color: "#666", fillColor: "#888", fillOpacity: 0.15 });
+    if (enRiesgo.has(id)) c.setStyle({ color: "#E5484D", fillColor: "#E5484D", fillOpacity: 0.22 });
+    else c.setStyle({ color: "#8B95A3", fillColor: "#8B95A3", fillOpacity: 0.12 });
   }
 }
 
