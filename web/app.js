@@ -255,7 +255,7 @@ function estadoDemo() {
       },
     ],
     personas: [{ id: "per_1", detalle: "vecinos en las casas de arriba", ...con("villa_alto_aromos") }],
-    sugerencias: [{ id: "evac_villa_alto_aromos", tipo: "evacuacion", zona_id: "villa_alto_aromos", estado: "pendiente" }],
+    sugerencias: [{ id: "evac_villa_alto_aromos", tipo: "evacuacion", zona_id: "villa_alto_aromos", distancia_m: 140, estado: "pendiente", texto_borrador: "ALERTA SIMULADA · Evacúe Villa Alto Los Aromos. Incendio forestal a 140 m. Punto de encuentro: Cancha Rodelillo." }],
     pedidos: [{ id: "ped_1", emisor: "151", recurso: "agua", estado: "pendiente", min_esperando: 8.8, alerta: "roja" }],
     alertas: [{ id: "s1", tipo: "silencio", nivel: "roja", texto: "151 sin reportar hace 8 min", ref: "151" }],
     eventos: [
@@ -272,6 +272,10 @@ let procesando = [];
 let firmaAtencion = "";
 let firmaRadio = "";
 
+function hhmm(t) {
+  return (t || "").slice(11, 16);
+}
+
 function renderAtencion(est) {
   const items = [];
   const alertas = [...(est.alertas || [])].sort((a, b) => (b.nivel === "roja") - (a.nivel === "roja"));
@@ -281,12 +285,29 @@ function renderAtencion(est) {
     const t = `Pedido de ${p.recurso} · ${p.emisor} · ${Math.floor(p.min_esperando || 0)} min sin respuesta`;
     items.push({ nivel: p.alerta, texto: p.alerta === "roja" ? t.toUpperCase() : t });
   }
-  const firma = JSON.stringify(items);
+  const sugs = (est.sugerencias || []).filter((s) => s.estado === "pendiente" || String(s.estado).startsWith("aprob"));
+  const firma = JSON.stringify([items, sugs]);
   if (firma === firmaAtencion) return;
   firmaAtencion = firma;
-  $("atencion").innerHTML = items.length
-    ? items.map((i) => `<div class="atn ${esc(i.nivel || "")}">${esc(i.texto)}</div>`).join("")
-    : '<div class="vacio">Sin pendientes</div>';
+  let html = sugs.map(tarjetaSugerencia).join("");
+  html += items.map((i) => `<div class="atn ${esc(i.nivel || "")}">${esc(i.texto)}</div>`).join("");
+  $("atencion").innerHTML = html || '<div class="vacio">Sin pendientes</div>';
+}
+
+function tarjetaSugerencia(s) {
+  if (s.estado === "pendiente") {
+    return (
+      `<div class="sug"><div class="sug-titulo">¿Enviar alerta de evacuación?</div>` +
+      `<div>${esc(s.texto_borrador || "")}</div>` +
+      (s.distancia_m != null ? `<div class="sug-dist">Fuego a ${esc(s.distancia_m)} m de la zona</div>` : "") +
+      `<div class="sug-botones">` +
+      `<button class="btn-aprobar" data-sug="${esc(s.id)}" data-accion="aprobar">Aprobar</button>` +
+      `<button class="btn-descartar" data-sug="${esc(s.id)}" data-accion="descartar">Descartar</button>` +
+      `</div></div>`
+    );
+  }
+  const hora = s.t_decision ? " " + hhmm(s.t_decision) : "";
+  return `<div class="sug aprobada">✔ Alerta enviada (SIMULADA) · aprobada por la operadora${esc(hora)}</div>`;
 }
 
 function pildora(c) {
@@ -294,9 +315,35 @@ function pildora(c) {
   return `<span class="pill ${cls}">${Math.round(c * 100)}%</span>`;
 }
 
+// Corrección de un evento: qué ítem se está editando y qué eligió la operadora
+let editando = null; // {id, emisor, lugar_id}
+
+function opciones(lista, actual) {
+  return lista
+    .map(([v, t]) => `<option value="${esc(v)}"${v === (actual ?? "") ? " selected" : ""}>${esc(t)}</option>`)
+    .join("");
+}
+
+function editorCorreccion(e) {
+  const unidades = [["", "(no se entendió)"], ["Central", "Central"]].concat(
+    (lugaresData?.unidades || []).map((u) => [u.id, u.id])
+  );
+  const lugares = [["", "(sin lugar)"]].concat((lugaresData?.lugares || []).map((l) => [l.id, l.nombre]));
+  return (
+    `<div class="corregir" data-ev="${esc(e.id)}">` +
+    `<label>Emisor <select class="sel-emisor">${opciones(unidades, editando.emisor)}</select></label>` +
+    `<label>Lugar <select class="sel-lugar">${opciones(lugares, editando.lugar_id)}</select></label>` +
+    `<button class="btn-guardar">Guardar</button></div>`
+  );
+}
+
 function renderRadio(est) {
   const evs = (est.eventos || []).filter((e) => e.fuente === "radio" || e.fuente === "agente");
-  const firma = JSON.stringify([evs.map((e) => [e.id, e.confianza, e.texto_original, e.detalle, e.audio_url]), procesando]);
+  const firma = JSON.stringify([
+    evs.map((e) => [e.id, e.confianza, e.texto_original, e.detalle, e.audio_url, e.emisor, e.lugar_id, e.corregido]),
+    procesando,
+    editando,
+  ]);
   if (firma === firmaRadio) return; // no reconstruir cada segundo: se perdería el scroll
   firmaRadio = firma;
   let html = procesando.map((c) => `<div class="msg temp">Escuchando ${esc(c)}…</div>`).join("");
@@ -304,12 +351,19 @@ function renderRadio(est) {
     const agente = e.fuente === "agente";
     const quien = agente ? "CENTRAL · agente 🤖" : esc(e.emisor || "¿?");
     const texto = e.texto_original || e.detalle || "(sin texto)";
+    const lugar = e.lugar_id ? lugaresPorId[e.lugar_id]?.nombre || e.lugar_id : null;
+    const dudoso = !agente && e.confianza != null && e.confianza < 0.8;
     html +=
       `<div class="msg ${agente ? "agente" : ""}"><div class="cab">` +
-      `<span>${esc((e.t || "").slice(11, 16))}</span><b>${quien}</b>` +
+      `<span>${esc(hhmm(e.t))}</span><b>${quien}</b>` +
       (e.audio_url ? `<button class="play" data-audio="${esc(e.audio_url)}">▶</button>` : "") +
       (!agente && e.confianza != null ? pildora(e.confianza) : "") +
-      `</div>${esc(texto)}</div>`;
+      (e.corregido ? `<span class="corr">corregido</span>` : "") +
+      (dudoso ? `<button class="play" data-corregir="${esc(e.id)}" title="Corregir">✎</button>` : "") +
+      `</div>${esc(texto)}` +
+      (lugar ? `<div class="cab">📍 ${esc(lugar)}</div>` : "") +
+      (editando && editando.id === e.id ? editorCorreccion(e) : "") +
+      `</div>`;
   }
   $("radio").innerHTML = html || '<div class="vacio">Sin mensajes</div>';
 }
@@ -411,9 +465,52 @@ document.addEventListener("keydown", async (e) => {
   }
 });
 
-$("radio").addEventListener("click", (e) => {
-  const b = e.target.closest(".play");
-  if (b) encolarAudio(b.dataset.audio);
+$("radio").addEventListener("click", async (e) => {
+  const play = e.target.closest("[data-audio]");
+  if (play) return encolarAudio(play.dataset.audio);
+  const ed = e.target.closest("[data-corregir]");
+  if (ed) {
+    const id = ed.dataset.corregir;
+    if (editando && editando.id === id) editando = null;
+    else {
+      const ev = (ultimoEstado?.eventos || []).find((x) => x.id === id);
+      editando = { id, emisor: ev?.emisor ?? "", lugar_id: ev?.lugar_id ?? "" };
+    }
+    return refrescarRadio();
+  }
+  if (e.target.closest(".btn-guardar") && editando) {
+    const cambios = { emisor: editando.emisor || null, lugar_id: editando.lugar_id || null };
+    const id = editando.id;
+    if (DEMO) {
+      const ev = ultimoEstado.eventos.find((x) => x.id === id);
+      Object.assign(ev, cambios, { corregido: true });
+    } else if (!(await post(`/api/eventos/${encodeURIComponent(id)}/corregir`, cambios))) return;
+    editando = null;
+    refrescarRadio();
+  }
+});
+
+$("radio").addEventListener("change", (e) => {
+  if (!editando) return;
+  if (e.target.matches(".sel-emisor")) editando.emisor = e.target.value;
+  if (e.target.matches(".sel-lugar")) editando.lugar_id = e.target.value;
+});
+
+$("atencion").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-sug]");
+  if (!b) return;
+  const { sug, accion } = b.dataset;
+  b.disabled = true;
+  if (DEMO) {
+    const s = ultimoEstado.sugerencias.find((x) => x.id === sug);
+    s.estado = accion === "aprobar" ? "aprobada" : "descartada";
+    s.t_decision = ultimoEstado.reloj;
+    renderEstado(ultimoEstado);
+    return;
+  }
+  const r = await post(`/api/sugerencias/${encodeURIComponent(sug)}/${accion}`);
+  if (!r) b.disabled = false; // falló: que pueda reintentar
+  // si salió bien, el siguiente mensaje "estado" por WebSocket cambia la tarjeta y la zona
 });
 
 // El navegador bloquea el audio hasta el primer clic
