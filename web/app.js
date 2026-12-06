@@ -343,6 +343,8 @@ function renderAtencion(est) {
       (i.sub ? `<div class="atn-sub">${esc(i.sub)}</div>` : "") + `</div>`)
     .join("");
   clavesAtencion = claves;
+  // el mapa avisa que hay una decisión esperando (borde rojo), solo mientras la tarjeta está a la vista
+  $("cuerpo").classList.toggle("por-aprobar", sugs.some((s) => s.estado === "pendiente"));
   $("atencion").innerHTML = html || '<div class="vacio">Sin pendientes</div>';
 }
 
@@ -358,12 +360,12 @@ function tarjetaSugerencia(s) {
     const personas = (ultimoEstado?.personas || []).some((p) => p.lugar_id === s.zona_id);
     const datos = [
       s.distancia_m != null ? `<span class="sug-dist">Fuego a ${esc(s.distancia_m)} m</span>` : "",
-      s.habitantes_aprox ? `~${esc(s.habitantes_aprox)} hab.` : "",
       personas ? "personas reportadas" : "",
     ].filter(Boolean).join(" · ");
     return (
       `<div class="sug"><div class="sug-cab"><span class="sug-tipo">Evacuación sugerida</span><span class="sim-tag">SIMULACIÓN</span></div>` +
-      `<div class="sug-titulo">${zona ? esc(zona) : esc(s.texto_borrador || "")}</div>` +
+      `<div class="sug-titulo">${zona ? esc(zona) : esc(s.texto_borrador || "")}` +
+      (s.habitantes_aprox ? `<span class="sug-hab">~${esc(s.habitantes_aprox)} hab.</span>` : "") + `</div>` +
       (datos ? `<div class="sug-datos">${datos}</div>` : "") +
       `<div class="sug-pie"><span class="sug-pregunta">¿Solicitar a Senapred?</span><div class="sug-botones">` +
       `<button class="btn-descartar" data-sug="${esc(s.id)}" data-accion="descartar">Descartar</button>` +
