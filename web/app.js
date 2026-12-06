@@ -270,6 +270,17 @@ function estadoDemo() {
 const $ = (id) => document.getElementById(id);
 let procesando = [];
 let firmaAtencion = "";
+
+// Mientras se escucha o se transcribe el mensaje de una unidad, la tarjeta de evacuación pendiente no aparece:
+// la operadora tiene que oír el mensaje completo antes de decidir.
+function escuchandoUnidad() {
+  return procesando.length > 0 || !!itemActual?.clip || colaAudio.some((i) => i.clip);
+}
+
+function refrescarAtencion() {
+  firmaAtencion = "";
+  if (ultimoEstado) renderAtencion(ultimoEstado);
+}
 let firmaRadio = "";
 
 function hhmm(t) {
@@ -286,7 +297,9 @@ function renderAtencion(est) {
     const t = `Pedido de ${p.recurso} · ${p.emisor} · ${Math.floor(p.min_esperando || 0)} min sin respuesta`;
     items.push({ nivel: p.alerta, texto: p.alerta === "roja" ? t.toUpperCase() : t });
   }
-  const sugs = (est.sugerencias || []).filter((s) => s.estado === "pendiente" || String(s.estado).startsWith("aprob"));
+  const esperar = escuchandoUnidad();
+  const sugs = (est.sugerencias || []).filter(
+    (s) => (s.estado === "pendiente" && !esperar) || String(s.estado).startsWith("aprob"));
   const firma = JSON.stringify([items, sugs]);
   if (firma === firmaAtencion) return;
   firmaAtencion = firma;
@@ -350,7 +363,7 @@ function renderRadio(est) {
   actualizarBarra(est); // el texto del mensaje que suena puede llegar después de empezar el audio
   if (firma === firmaRadio) return; // no reconstruir cada segundo: se perdería el scroll
   firmaRadio = firma;
-  let html = procesando.map((c) => `<div class="msg temp">Escuchando ${esc(c)}…</div>`).join("");
+  let html = ""; // el aviso de que entra una transmisión ya está en el cuadro de arriba (barra de audio)
   for (const e of evs) {
     const agente = e.fuente === "agente";
     const quien = agente ? "CENTRAL · agente 🤖" : esc(e.emisor || "¿?");
@@ -375,6 +388,7 @@ function renderRadio(est) {
 function refrescarRadio() {
   firmaRadio = "";
   renderRadio(ultimoEstado || {});
+  refrescarAtencion();
 }
 
 function marcarProcesando(clip) {
@@ -463,6 +477,7 @@ function siguienteAudio() {
   const item = colaAudio.shift();
   itemActual = item;
   actualizarBarra();
+  refrescarAtencion();
   let terminado = false;
   const fin = () => {
     if (terminado || itemActual !== item) return; // ya terminó, o se reinició: no tocar el estado nuevo
@@ -548,7 +563,8 @@ document.addEventListener("keydown", async (e) => {
     else if (r && r.accion === "aprobar") {
       // paso "aprobar" del guion: aprueba la evacuación pendiente, igual que el clic de la operadora
       const s = (ultimoEstado?.sugerencias || []).find((x) => x.estado === "pendiente");
-      if (s) await post(`/api/sugerencias/${encodeURIComponent(s.id)}/aprobar`);
+      if (s && escuchandoUnidad()) toast("Espera a que termine el mensaje de radio");
+      else if (s) await post(`/api/sugerencias/${encodeURIComponent(s.id)}/aprobar`);
       else toast("No hay evacuación pendiente por aprobar");
     }
   } else if (e.key === "s" || e.key === "S") {
