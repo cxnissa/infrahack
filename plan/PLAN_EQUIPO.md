@@ -66,3 +66,10 @@ Si a las 04:30 el clip no mueve el mapa, **se corta todo lo demás** y solo se a
 **Después de las 07:00 (resumen):** MCP + Claude Desktop · caja negra · pulir UI · **pitch corto de mesa (~2 min con demo en vivo)** + pitch de la final · video de respaldo · **post en redes (obligatorio)** · ensayar 3 veces · entregar antes de **13:00**.
 
 Resumen de los slides: ver `SLIDES_RESUMEN.md`. Importante: los jueces evalúan **en la mesa con demo en vivo**, así que la demo tiene que andar en el notebook.
+
+## Revisiones de código (máximo 2 ultra reviews; quedan 3 gratis)
+| Hora | Qué | Para qué |
+|---|---|---|
+| **06:00** | Commit de todo → `/code-review ultra` (1 de 2) | Revisar la integración voz ↔ estado (`voz/api.py`, `server.py`, `bus.py`): ahí aparecen los bugs que ningún test individual detecta. Corre en la nube mientras hacen la prueba de demo de las 06:15. Los arreglos van en el bloque 4. |
+| **08:45** | Commit → `/code-review ultra` (2 de 2) | Antes del freeze de las 09:30: arreglar **solo** lo que pueda romper la demo en vivo. |
+La tercera queda de reserva. La lanza Cony escribiendo el comando (Claude no puede lanzarla solo).

@@ -1,4 +1,4 @@
-"""ElevenLabs TTS -> wav con filtro de radio y pitido de cambio. Con caché por texto.
+"""ElevenLabs TTS -> wav con filtro de radio y pitido de cambio. Con caché por voz + modelo + texto.
 
 hablar(texto) -> "/audio/out/<sha1[:10]>.wav" o None si falla (el mensaje igual se muestra como texto).
 """
@@ -33,7 +33,8 @@ async def hablar(texto: str) -> str | None:
     texto = (texto or "").strip()
     if not texto:
         return None
-    nombre = hashlib.sha1(texto.encode("utf-8")).hexdigest()[:10] + ".wav"
+    clave = f"{config.ELEVENLABS_VOICE_ID}|{config.ELEVENLABS_TTS_MODEL}|{texto}"  # cambiar voz o modelo = audio nuevo
+    nombre = hashlib.sha1(clave.encode("utf-8")).hexdigest()[:10] + ".wav"
     ruta = SALIDA / nombre
     url = f"/audio/out/{nombre}"
     if ruta.exists():

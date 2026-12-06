@@ -20,7 +20,7 @@ async def hablar(texto: str) -> str     # devuelve audio_url, p. ej. "/audio/out
   - body: `{"text": texto, "model_id": "eleven_flash_v2_5", "voice_settings": {"stability": 0.5, "similarity_boost": 0.75}}`. Si la voz suena rara en español, probar `eleven_multilingual_v2`.
   - la respuesta es PCM 16-bit little-endian mono a 16 kHz: `np.frombuffer(b, dtype=np.int16).astype(np.float32) / 32768`
 - Pasar por `radio_filtro.aplicar(x, 16000, "normal")` y agregar al final un **pitido de cambio**: un tono de 1000 Hz por 120 ms a −12 dB.
-- Nombre del archivo = `sha1(texto)[:10].wav`. **Si ya existe, no se llama a la API** (caché: las frases de la demo salen al instante y se ahorran créditos).
+- Nombre del archivo = `sha1(voice_id|modelo|texto)[:10].wav` (si cambia la voz, se genera de nuevo). **Si ya existe, no se llama a la API** (caché: las frases de la demo salen al instante y se ahorran créditos).
 - Si falla la API: devolver `None`. El mensaje igual se muestra como texto en el panel de radio.
 - **Elegir la voz** en la Voice Library de ElevenLabs: español latino, tono sereno de operadora. Probar 2 o 3 voces y guardar el id en `.env`.
 
