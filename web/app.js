@@ -23,7 +23,8 @@ async function cargarLugares() {
 function crearMapa(datos) {
   const centro = datos?.centro || CENTRO_DEFECTO;
   const zoom = datos?.zoom || ZOOM_DEFECTO;
-  map = L.map("mapa").setView(centro, zoom);
+  // padding: dibuja también fuera de la vista, para que nada aparezca recortado mientras el mapa se desliza
+  map = L.map("mapa", { renderer: L.svg({ padding: 1 }) }).setView(centro, zoom);
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
     keepBuffer: 6, // precarga teselas alrededor: al deslizar el mapa no aparecen bordes vacíos
@@ -231,10 +232,11 @@ function actualizarZonas(est) {
 }
 
 // Cuando algo aparece o se mueve, el mapa encuadra la acción con un movimiento lento.
-// Mientras el mapa se mueve no se dibuja nada (las capas creadas a mitad de un vuelo quedan desfasadas):
-// primero llega el mapa y después aparecen o se desplazan los carros y el foco.
+// Si solo se desliza (mismo zoom), las capas aparecen y se mueven con el mapa. Si cambia el zoom, mientras vuela
+// no se dibuja nada (las capas creadas a mitad de un vuelo quedan desfasadas) y aparecen al llegar.
 let volando = false;
 let timerVuelo = null;
+let timerDeslizar = null;
 
 function terminarVuelo() {
   if (!volando) return;
@@ -258,12 +260,18 @@ function seguirNovedades(est) {
       const b = L.latLngBounds(puntos);
       const margen = { paddingTopLeft: [230, 90], paddingBottomRight: [80, 60] }; // la leyenda y la etiqueta no tapan
       const z = Math.min(map.getZoom(), map.getBoundsZoom(b, false, L.point(310, 150)));
-      for (const r of Object.values(marcadoresUnidad)) { cancelAnimationFrame(r.m._anim); r.m.setLatLng(r.pos); }
-      volando = true;
-      map.once("moveend", terminarVuelo);
-      timerVuelo = setTimeout(terminarVuelo, 3500); // por si el movimiento se interrumpe
-      if (z === map.getZoom()) map.fitBounds(b, { ...margen, maxZoom: z, animate: true, pan: { duration: 1.6, easeLinearity: 0.2 } });
-      else map.flyToBounds(b, { ...margen, maxZoom: z, duration: 2, easeLinearity: 0.15 });
+      if (z === map.getZoom()) {
+        // mismo zoom: lo nuevo empieza a aparecer y, un instante después, el mapa se desliza (las capas se mueven con él)
+        clearTimeout(timerDeslizar);
+        timerDeslizar = setTimeout(() => map.fitBounds(b, { ...margen, maxZoom: z, animate: true, pan: { duration: 1.6, easeLinearity: 0.2 } }), 300);
+      } else {
+        // cambia el zoom: las capas dibujadas a mitad de un vuelo quedan desfasadas, así que primero vuela y después dibuja
+        for (const r of Object.values(marcadoresUnidad)) { cancelAnimationFrame(r.m._anim); r.m.setLatLng(r.pos); }
+        volando = true;
+        map.once("moveend", terminarVuelo);
+        timerVuelo = setTimeout(terminarVuelo, 3500); // por si el movimiento se interrumpe
+        map.flyToBounds(b, { ...margen, maxZoom: z, duration: 2, easeLinearity: 0.15 });
+      }
     }
   }
   firmaAnterior = firma;
