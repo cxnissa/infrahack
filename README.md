@@ -31,15 +31,16 @@ clip .wav → STT (ElevenLabs Scribe) → LLM (Mistral / Velum) → evento JSON
 
 ## Cómo correrlo
 ```bash
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+uv venv --python 3.11 && source .venv/bin/activate
+uv pip install -r requirements.txt
 cp .env.example .env   # completar las keys
 python server.py       # abrir http://localhost:8000
+pytest                 # pruebas del motor de estado y las reglas
 ```
 
 ## Estructura
 ```
-specs/   especificaciones por módulo (00-contrato.md es el acuerdo común)
+specs/   especificaciones por módulo (00-contrato.md es el acuerdo común; ver specs/README.md)
 data/    lugares, vocabulario y guion (ficticios)
 audio/   clips de radio de la demo
 voz/     STT, LLM, TTS y filtro de radio

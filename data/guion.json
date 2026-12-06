@@ -1,0 +1,51 @@
+{
+  "nota": "Borrador. Cony lo ajusta al grabar. texto_esperado sirve como plan B y como verdad para evaluar la escucha.",
+  "pasos": [
+    {
+      "clip_id": "c01",
+      "voz": "B-3",
+      "texto_esperado": "Central de B-3, diez dos, en el lugar, Los Aromos con Pasaje 5. Fuego de pastizal en la quebrada El Peumo avanzando hacia el pasaje 5. Necesitamos apoyo de agua. Cambio.",
+      "esperado": {"emisor": "B-3", "tipo": "llegada", "lugar_id": "aromos_p5", "pedido": "agua", "fuego_hacia": "pasaje_5"}
+    },
+    {
+      "clip_id": "c02",
+      "voz": "F-1",
+      "texto_esperado": "Central de F-1, en ruta por Camino La Pólvora, llegamos en cinco minutos. Cambio.",
+      "esperado": {"emisor": "F-1", "tipo": "en_ruta", "lugar_id": "camino_polvora"}
+    },
+    {
+      "clip_id": "c03",
+      "voz": "B-5",
+      "texto_esperado": "Central de B-5, en el lugar en Las Acacias con Pasaje 3. ¿Cuál es el grifo más cercano? Cambio.",
+      "esperado": {"emisor": "B-5", "tipo": "pregunta", "lugar_id": "acacias_p3"}
+    },
+    {
+      "accion": "saltar",
+      "minutos": 6,
+      "nota": "Tecla S. B-3 queda en rojo y el agente lo llama por radio."
+    },
+    {
+      "clip_id": "c04",
+      "voz": "B-3",
+      "texto_esperado": "Central de B-3... nos replegamos hacia... [ruido] ...cruzó el... Cambio.",
+      "nota": "Grabar entrecortado y con MUCHA estática. Tiene que salir con confianza baja.",
+      "esperado": {"emisor": "B-3", "tipo": "otro", "lugar_id": null, "confianza_max": 0.6}
+    },
+    {
+      "clip_id": "c05",
+      "voz": "B-3",
+      "texto_esperado": "Central de B-3, nos replegamos a Los Aromos con Las Acacias. El fuego cruzó el pasaje 5 y va hacia la villa Alto Los Aromos. Hay vecinos en las casas de arriba. Cambio.",
+      "esperado": {"emisor": "B-3", "tipo": "avance_fuego", "lugar_id": "aromos_acacias", "fuego_hacia": "villa_alto_aromos", "personas": "villa_alto_aromos"}
+    },
+    {
+      "accion": "aprobar",
+      "nota": "La operadora aprueba la evacuación con un clic. El agente la anuncia por radio."
+    },
+    {
+      "clip_id": "c06",
+      "voz": "F-1",
+      "texto_esperado": "Central de F-1, en el lugar en el flanco norte, conectados al grifo de Las Acacias. El agua está llegando a B-3. Cambio.",
+      "esperado": {"emisor": "F-1", "tipo": "llegada", "lugar_id": "flanco_norte", "pedido_atendido": "agua"}
+    }
+  ]
+}

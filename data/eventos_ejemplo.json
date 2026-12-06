@@ -1,0 +1,59 @@
+[
+  {
+    "t": "2026-12-06T15:41:00", "fuente": "radio", "emisor": "B-3", "receptor": "Central", "tipo": "llegada",
+    "lugar": "Los Aromos con Pasaje 5", "lugar_id": "aromos_p5",
+    "detalle": "fuego de pastizal en quebrada El Peumo avanzando hacia pasaje 5, piden agua",
+    "pedido": {"recurso": "agua", "estado": "pendiente"},
+    "fuego": {"lugar_id": "quebrada_peumo", "hacia": "pasaje_5", "intensidad": "medio"},
+    "personas": null, "confianza": 0.9, "clip_id": "c01", "audio_url": "/audio/clips/c01.wav",
+    "texto_original": "Central de B-3, diez dos, en el lugar, Los Aromos con Pasaje 5. Fuego de pastizal en la quebrada El Peumo avanzando hacia el pasaje 5. Necesitamos apoyo de agua. Cambio.",
+    "decision": null, "corregido": false
+  },
+  {
+    "t": "2026-12-06T15:42:00", "fuente": "radio", "emisor": "F-1", "receptor": "Central", "tipo": "en_ruta",
+    "lugar": "Camino La Pólvora", "lugar_id": "camino_polvora", "detalle": "llegan en cinco minutos",
+    "pedido": null, "fuego": null, "personas": null, "confianza": 0.88, "clip_id": "c02", "audio_url": "/audio/clips/c02.wav",
+    "texto_original": "Central de F-1, en ruta por Camino La Pólvora, llegamos en cinco minutos. Cambio.",
+    "decision": null, "corregido": false
+  },
+  {
+    "t": "2026-12-06T15:43:00", "fuente": "radio", "emisor": "B-5", "receptor": "Central", "tipo": "pregunta",
+    "lugar": "Las Acacias con Pasaje 3", "lugar_id": "acacias_p3", "detalle": "pregunta grifo más cercano",
+    "pedido": null, "fuego": null, "personas": null, "confianza": 0.85, "clip_id": "c03", "audio_url": "/audio/clips/c03.wav",
+    "texto_original": "Central de B-5, en el lugar en Las Acacias con Pasaje 3. ¿Cuál es el grifo más cercano? Cambio.",
+    "decision": null, "corregido": false
+  },
+  {
+    "t": "2026-12-06T15:50:30", "fuente": "radio", "emisor": "B-3", "receptor": "Central", "tipo": "otro",
+    "lugar": null, "lugar_id": null, "detalle": "mensaje entrecortado, no se entiende ubicación",
+    "pedido": null, "fuego": null, "personas": null, "confianza": 0.35, "clip_id": "c04", "audio_url": "/audio/clips/c04.wav",
+    "texto_original": "Central de B-3... nos replegamos hacia... cruzó el... Cambio.",
+    "decision": null, "corregido": false
+  },
+  {
+    "t": "2026-12-06T15:51:10", "fuente": "radio", "emisor": "B-3", "receptor": "Central", "tipo": "avance_fuego",
+    "lugar": "Los Aromos con Las Acacias", "lugar_id": "aromos_acacias",
+    "detalle": "se repliegan; fuego cruzó pasaje 5 hacia villa Alto Los Aromos; vecinos en casas de arriba",
+    "pedido": null,
+    "fuego": {"lugar_id": "pasaje_5", "hacia": "villa_alto_aromos", "intensidad": "alto"},
+    "personas": {"lugar_id": "villa_alto_aromos", "detalle": "vecinos en las casas de arriba"},
+    "confianza": 0.86, "clip_id": "c05", "audio_url": "/audio/clips/c05.wav",
+    "texto_original": "Central de B-3, nos replegamos a Los Aromos con Las Acacias. El fuego cruzó el pasaje 5 y va hacia la villa Alto Los Aromos. Hay vecinos en las casas de arriba. Cambio.",
+    "decision": null, "corregido": false
+  },
+  {
+    "t": "2026-12-06T15:52:00", "fuente": "operadora", "emisor": "Central", "receptor": null, "tipo": "decision",
+    "lugar": null, "lugar_id": null, "detalle": "operadora aprueba evacuación",
+    "pedido": null, "fuego": null, "personas": null, "confianza": 1.0, "clip_id": null, "audio_url": null,
+    "texto_original": null,
+    "decision": {"sugerencia_id": "evac_villa_alto_aromos", "accion": "aprobar"}, "corregido": false
+  },
+  {
+    "t": "2026-12-06T15:53:00", "fuente": "radio", "emisor": "F-1", "receptor": "Central", "tipo": "llegada",
+    "lugar": "flanco norte", "lugar_id": "flanco_norte", "detalle": "conectados al grifo de Las Acacias, agua llegando a B-3",
+    "pedido": {"recurso": "agua", "estado": "atendido"}, "fuego": null, "personas": null,
+    "confianza": 0.84, "clip_id": "c06", "audio_url": "/audio/clips/c06.wav",
+    "texto_original": "Central de F-1, en el lugar en el flanco norte, conectados al grifo de Las Acacias. El agua está llegando a B-3. Cambio.",
+    "decision": null, "corregido": false
+  }
+]
