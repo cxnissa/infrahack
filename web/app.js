@@ -346,6 +346,7 @@ function renderRadio(est) {
     procesando,
     editando,
   ]);
+  actualizarBarra(est); // el texto del mensaje que suena puede llegar después de empezar el audio
   if (firma === firmaRadio) return; // no reconstruir cada segundo: se perdería el scroll
   firmaRadio = firma;
   let html = procesando.map((c) => `<div class="msg temp">Escuchando ${esc(c)}…</div>`).join("");
@@ -390,6 +391,7 @@ function quitarProcesando(clip) {
 const colaAudio = [];
 let sonando = false;
 let audioActual = null;
+let itemActual = null; // lo que suena ahora (para la barra de audio)
 // El texto de un mensaje no se muestra hasta que su audio termina de sonar.
 const ocultosPorId = new Set(); // mensajes del agente (id de evento)
 const ocultosPorClip = new Set(); // clips de radio (audio_url)
@@ -403,7 +405,32 @@ function encolarAudio(url, opc = {}) {
   siguienteAudio();
 }
 
+// Barra de audio: mientras algo suena, muestra quién habla y qué dice (aunque la lista aún lo oculte).
+function actualizarBarra(est) {
+  const barra = $("barra-audio");
+  if (!itemActual) {
+    barra.hidden = true;
+    return;
+  }
+  const evs = (est || ultimoEstado || {}).eventos || [];
+  const ev = itemActual.id
+    ? evs.find((e) => e.id === itemActual.id)
+    : evs.find((e) => e.audio_url === itemActual.url);
+  const agente = itemActual.id ? true : ev?.fuente === "agente";
+  const quien = agente ? "CENTRAL · agente 🤖" : esc(ev?.emisor || "Radio");
+  const texto = ev ? ev.texto_original || ev.detalle || "" : "Transmisión entrante…";
+  const html = `<div class="ba-cab"><span class="ba-ondas">🔊 ▁▃▅▃▁</span><b>${quien}</b></div>${esc(texto)}`;
+  barra.className = agente ? "" : "radio";
+  if (barra.dataset.html !== html) {
+    barra.dataset.html = html;
+    barra.innerHTML = html;
+  } // sin reescribir cada segundo (reiniciaría la animación)
+  barra.hidden = false;
+}
+
 function olvidarAudios() {
+  itemActual = null;
+  actualizarBarra();
   colaAudio.length = 0;
   ocultosPorId.clear();
   ocultosPorClip.clear();
@@ -418,9 +445,12 @@ function siguienteAudio() {
   const item = colaAudio.shift();
   const a = new Audio(item.url);
   audioActual = a;
+  itemActual = item;
+  actualizarBarra();
   const fin = () => {
     if (audioActual !== a) return; // ya se reinició: no tocar el estado nuevo
     audioActual = null;
+    itemActual = null;
     sonando = false;
     if (item.id) ocultosPorId.delete(item.id);
     if (item.clip) ocultosPorClip.delete(item.url);
