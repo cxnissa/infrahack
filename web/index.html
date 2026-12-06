@@ -63,7 +63,7 @@
   #inicio[hidden] { display: none; }
   #inicio button { font-family: var(--sans); font-size: 20px; font-weight: 600; padding: 14px 40px; border: 0; border-radius: var(--r); background: var(--acento); color: var(--fondo); cursor: pointer; }
   @keyframes parpadeo-txt { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
-  .sug { margin: 0 -20px 6px; padding: 0 20px 14px; border-bottom: 1px solid var(--borde); font-size: 14px; color: var(--texto-2); line-height: 1.4; }
+  .sug { margin: 0 -20px 6px; padding: 0 20px 14px; border-bottom: 4px solid var(--critico); font-size: 14px; color: var(--texto-2); line-height: 1.4; }
   .sug-cab { display: flex; align-items: center; gap: 12px; margin: 0 -20px 12px; padding: 7px 20px; background: var(--critico); }
   .sug-tipo { font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #fff; }
   .sim-tag { margin-left: auto; flex: none; font-family: var(--mono); font-size: 11px; letter-spacing: .08em; color: var(--texto-3); }
@@ -81,7 +81,7 @@
   .btn-descartar { background: transparent; color: var(--texto-2); border: 1px solid var(--borde); }
   .btn-descartar:hover { color: var(--texto); border-color: var(--texto-3); }
   .sug-botones button:disabled { opacity: .5; cursor: wait; }
-  .sug.aprobada { margin: 0 0 6px; padding: 4px 0 12px; color: var(--ok); font-weight: 600; }
+  .sug.aprobada { margin: 0 0 6px; padding: 4px 0 12px; border-bottom: 1px solid var(--borde); color: var(--ok); font-weight: 600; }
   .sug.aprobada .sug-cab { margin: 0 0 2px; padding: 0; background: none; }
   .sug.aprobada .sim-tag { font-weight: 400; color: var(--texto-3); }
   .sug-meta { color: var(--texto-2); font-weight: 400; font-size: 13px; }
@@ -97,9 +97,12 @@
   .ba-eq i:nth-child(2) { animation-delay: .15s; } .ba-eq i:nth-child(3) { animation-delay: .3s; }
   .ba-eq i:nth-child(4) { animation-delay: .45s; } .ba-eq i:nth-child(5) { animation-delay: .6s; }
   @keyframes eq { 0%,100% { transform: scaleY(.2); } 50% { transform: scaleY(1); } }
-  #cuerpo.por-aprobar::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; right: 440px; z-index: 950; pointer-events: none; box-shadow: inset 0 0 0 3px var(--critico), inset 0 0 40px rgba(229,72,77,.35); animation: borde-mapa 1.6s ease-in-out infinite; }
-  #cuerpo.por-aprobar::before { content: "EVACUACIÓN POR APROBAR  →"; white-space: pre; position: absolute; top: 14px; left: calc((100% - 440px) / 2); transform: translateX(-50%); z-index: 951; pointer-events: none; padding: 6px 14px; background: var(--critico); color: #fff; font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: .1em; border-radius: 2px; animation: entra .3s ease-out both; }
+  #cuerpo.por-aprobar::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; right: 440px; z-index: 950; pointer-events: none; box-shadow: inset 0 0 0 3px var(--critico), inset 0 0 40px rgba(229,72,77,.35); animation: aparece .5s ease-out, borde-mapa 1.6s ease-in-out .5s infinite; }
+  #cuerpo.por-aprobar::before { content: "EVACUACIÓN POR APROBAR"; position: absolute; top: 14px; left: 0; right: 440px; width: fit-content; margin: 0 auto; z-index: 951; pointer-events: none; padding: 6px 14px; background: var(--critico); color: #fff; font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: .1em; border-radius: 2px; animation: entra .3s ease-out both; }
   @keyframes borde-mapa { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
+  path.leaflet-interactive { transition: fill .6s ease, stroke .6s ease, fill-opacity .6s ease, stroke-opacity .6s ease; }
+  .leaflet-tooltip.etiqueta-unidad { transition: opacity .3s; }
+  #atencion .vacio, #radio .vacio { animation: aparece .4s ease-out; }
   .entra { animation: entra .28s ease-out both; }
   .sug.entra { animation-duration: .35s; }
   #barra-audio:not([hidden]) { animation: aparece .2s ease-out; }

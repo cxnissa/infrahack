@@ -104,23 +104,64 @@ function posDe(obj) {
   return l ? [l.lat, l.lon] : null;
 }
 
+// Los carros se desplazan hasta su nueva posición en vez de saltar (marcadores por id).
+const marcadoresUnidad = {}; // id -> { m, clase, pos }
+const DURACION_MOVER_MS = 1400;
+
+function moverSuave(m, desde, hasta) {
+  cancelAnimationFrame(m._anim);
+  const t0 = performance.now();
+  const paso = (ahora) => {
+    const k = Math.min(1, (ahora - t0) / DURACION_MOVER_MS);
+    const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; // ease-in-out
+    m.setLatLng([desde[0] + (hasta[0] - desde[0]) * e, desde[1] + (hasta[1] - desde[1]) * e]);
+    if (k < 1) m._anim = requestAnimationFrame(paso);
+  };
+  m._anim = requestAnimationFrame(paso);
+}
+
 function dibujarUnidades(est) {
-  capaUnidades.clearLayers();
+  const vistos = new Set();
   for (const u of est.unidades || []) {
     const pos = posDe(u);
     if (!pos) continue;
+    vistos.add(u.id);
     const color = COLOR_UNIDAD[u.alerta] || COLOR_UNIDAD.normal;
-    L.circleMarker(pos, {
-      radius: 11,
-      color,
-      weight: 3,
-      dashArray: u.estado === "en_ruta" ? "4 4" : null,
-      fillColor: color,
-      fillOpacity: 0.85,
-      className: u.alerta === "roja" ? "unidad-roja" : "",
-    })
-      .bindTooltip(esc(u.id), { permanent: true, direction: "right", offset: [10, 0], className: "etiqueta-unidad" })
-      .addTo(capaUnidades);
+    const clase = (u.alerta === "roja" ? "unidad-roja" : "") + (u.estado === "en_ruta" ? " en-ruta" : "");
+    let r = marcadoresUnidad[u.id];
+    if (r && r.clase !== clase) { // la clase (parpadeo) solo se fija al crear: recrear en el mismo lugar
+      cancelAnimationFrame(r.m._anim);
+      capaUnidades.removeLayer(r.m);
+      r = { ...r, m: null, desde: [r.m.getLatLng().lat, r.m.getLatLng().lng] };
+    }
+    if (!r || !r.m) {
+      const m = L.circleMarker(r?.desde || pos, {
+        radius: 11,
+        color,
+        weight: 3,
+        dashArray: u.estado === "en_ruta" ? "4 4" : null,
+        fillColor: color,
+        fillOpacity: 0.85,
+        className: clase.split(" ")[0],
+      })
+        .bindTooltip(esc(u.id), { permanent: true, direction: "right", offset: [10, 0], className: "etiqueta-unidad" })
+        .addTo(capaUnidades);
+      r = marcadoresUnidad[u.id] = { m, clase, pos: r?.pos || pos };
+    }
+    r.m.setStyle({ color, fillColor: color });
+    if (r.pos[0] !== pos[0] || r.pos[1] !== pos[1]) {
+      moverSuave(r.m, [r.m.getLatLng().lat, r.m.getLatLng().lng], pos);
+      r.pos = pos;
+    } else if (r.desde) {
+      moverSuave(r.m, r.desde, pos);
+    }
+    delete r.desde;
+  }
+  for (const id of Object.keys(marcadoresUnidad)) {
+    if (vistos.has(id)) continue;
+    cancelAnimationFrame(marcadoresUnidad[id].m._anim);
+    capaUnidades.removeLayer(marcadoresUnidad[id].m);
+    delete marcadoresUnidad[id];
   }
 }
 
@@ -190,7 +231,7 @@ function seguirNovedades(est) {
       const cambio = !antes || !pos || antes[0] !== pos[0] || antes[1] !== pos[1];
       if (cambio && pos && !map.getBounds().contains(pos)) fuera.push(pos);
     }
-    if (fuera.length) map.flyTo(fuera[fuera.length - 1], map.getZoom());
+    if (fuera.length) map.flyTo(fuera[fuera.length - 1], map.getZoom(), { duration: 1.8, easeLinearity: 0.2 });
   }
   firmaAnterior = firma;
 }
