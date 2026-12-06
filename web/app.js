@@ -219,19 +219,24 @@ function actualizarZonas(est) {
   }
 }
 
-// Mueve el mapa solo si algo nuevo queda fuera de la vista
+// Cuando algo aparece o se mueve, el mapa encuadra la acción con un vuelo lento (sin acercarse más que ahora)
 function seguirNovedades(est) {
   const firma = {};
   for (const u of est.unidades || []) firma["u" + u.id] = posDe(u);
   for (const f of est.focos || []) firma["f" + f.id] = posDe(f);
   if (firmaAnterior) {
-    const fuera = [];
-    for (const [k, pos] of Object.entries(firma)) {
+    const cambio = Object.entries(firma).some(([k, pos]) => {
       const antes = firmaAnterior[k];
-      const cambio = !antes || !pos || antes[0] !== pos[0] || antes[1] !== pos[1];
-      if (cambio && pos && !map.getBounds().contains(pos)) fuera.push(pos);
+      return pos && (!antes || antes[0] !== pos[0] || antes[1] !== pos[1]);
+    });
+    const puntos = Object.values(firma).filter(Boolean);
+    for (const f of est.focos || []) if (f.hacia_lat != null) puntos.push([f.hacia_lat, f.hacia_lon]);
+    if (cambio && puntos.length) {
+      map.flyToBounds(L.latLngBounds(puntos), {
+        paddingTopLeft: [230, 90], paddingBottomRight: [80, 60], // la leyenda y la etiqueta de arriba no tapan
+        maxZoom: map.getZoom(), duration: 2, easeLinearity: 0.15,
+      });
     }
-    if (fuera.length) map.flyTo(fuera[fuera.length - 1], map.getZoom(), { duration: 1.8, easeLinearity: 0.2 });
   }
   firmaAnterior = firma;
 }
@@ -355,12 +360,37 @@ function itemAlerta(a, est) {
   return { titulo: esc(a.texto), sub: "" };
 }
 
+const SIN_MOVIMIENTO = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const DESLIZAR = { duration: 380, easing: "cubic-bezier(.2,.7,.2,1)" };
+
+// Reemplaza el contenido y desliza desde su posición anterior lo que ya estaba (por data-k).
+function conDeslizamiento(cont, cambiar) {
+  const antes = new Map();
+  for (const el of cont.querySelectorAll("[data-k]")) antes.set(el.dataset.k, el.getBoundingClientRect().top);
+  cambiar();
+  if (SIN_MOVIMIENTO) return;
+  for (const el of cont.querySelectorAll("[data-k]")) {
+    const y0 = antes.get(el.dataset.k);
+    if (y0 == null) continue;
+    const dy = y0 - el.getBoundingClientRect().top;
+    if (Math.abs(dy) > 1) el.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], DESLIZAR);
+  }
+}
+
+// Desliza un elemento entero cuando algo encima aparece o desaparece (p. ej. RADIO bajo el cuadro de audio).
+function deslizarBloque(el, cambiar) {
+  const y0 = el.getBoundingClientRect().top;
+  cambiar();
+  const dy = y0 - el.getBoundingClientRect().top;
+  if (!SIN_MOVIMIENTO && Math.abs(dy) > 1) el.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], DESLIZAR);
+}
+
 let clavesAtencion = new Set(); // lo que ya estaba en pantalla: solo lo nuevo entra con animación
 
 function renderAtencion(est) {
   const esperar = escuchandoUnidad();
   const sugs = (est.sugerencias || []).filter(
-    (s) => (s.estado === "pendiente" && !esperar) || String(s.estado).startsWith("aprob"));
+    (s) => s.estado === "pendiente" && !esperar);
   const conTarjeta = new Set(sugs.map((s) => s.id));
   const items = [];
   const alertas = [...(est.alertas || [])].sort((a, b) => (b.nivel === "roja") - (a.nivel === "roja"));
@@ -378,26 +408,20 @@ function renderAtencion(est) {
   firmaAtencion = firma;
   const claves = new Set();
   const entra = (k) => (claves.add(k), clavesAtencion.has(k) ? "" : " entra");
-  let html = sugs.map((s) => tarjetaSugerencia(s).replace('class="sug', `class="sug${entra(s.id + s.estado)}`)).join("");
+  let html = sugs.map((s) => tarjetaSugerencia(s).replace('class="sug', `data-k="${esc(s.id)}" class="sug${entra(s.id + s.estado)}`)).join("");
   html += items
-    .map((i) => `<div class="atn ${esc(i.nivel || "")}${entra(i.clave)}"><div class="atn-t">${i.titulo}</div>` +
+    .map((i) => `<div data-k="${esc(i.clave)}" class="atn ${esc(i.nivel || "")}${entra(i.clave)}"><div class="atn-t">${i.titulo}</div>` +
       (i.sub ? `<div class="atn-sub">${esc(i.sub)}</div>` : "") + `</div>`)
     .join("");
   clavesAtencion = claves;
   // el mapa avisa que hay una decisión esperando (borde rojo), solo mientras la tarjeta está a la vista
   $("cuerpo").classList.toggle("por-aprobar", sugs.some((s) => s.estado === "pendiente"));
-  $("atencion").innerHTML = html || '<div class="vacio">Sin pendientes</div>';
-}
-
-function horaDecision(s) {
-  if (s.t_decision) return hhmm(s.t_decision);
-  const ev = (ultimoEstado?.eventos || []).find((e) => e.decision?.sugerencia_id === s.id);
-  return ev ? hhmm(ev.t) : "";
+  conDeslizamiento($("atencion"), () => ($("atencion").innerHTML = html || '<div class="vacio">Sin pendientes</div>'));
 }
 
 function tarjetaSugerencia(s) {
   const zona = s.zona_nombre || lugaresPorId[s.zona_id]?.nombre;
-  if (s.estado === "pendiente") {
+  if (s.estado === "pendiente") { // la aprobada no se muestra: Central la anuncia por radio y queda en la caja negra
     const personas = (ultimoEstado?.personas || []).some((p) => p.lugar_id === s.zona_id);
     const datos = [
       s.distancia_m != null ? `<span class="sug-dist">Fuego a ${esc(s.distancia_m)} m</span>` : "",
@@ -414,11 +438,7 @@ function tarjetaSugerencia(s) {
       `</div></div></div>`
     );
   }
-  const hora = horaDecision(s);
-  return (
-    `<div class="sug aprobada"><div class="sug-cab"><div>✔ Solicitud enviada a Senapred</div><span class="sim-tag">SIMULADO</span></div>` +
-    `<div class="sug-meta">${zona ? esc(zona) + " · " : ""}Aprobado por la operadora${hora ? " · " + esc(hora) : ""}</div></div>`
-  );
+  return "";
 }
 
 function pildora(c) {
@@ -469,7 +489,7 @@ function renderRadio(est) {
     const lugar = e.lugar_id ? lugaresPorId[e.lugar_id]?.nombre || e.lugar_id : null;
     const dudoso = !agente && e.confianza != null && e.confianza < 0.8;
     html +=
-      `<div class="msg ${agente ? "agente" : ""}${idsRadio.has(e.id) ? "" : " entra"}"><div class="cab">` +
+      `<div data-k="${esc(e.id)}" class="msg ${agente ? "agente" : ""}${idsRadio.has(e.id) ? "" : " entra"}"><div class="cab">` +
       `<span>${esc(hhmm(e.t))}</span><b>${quien}</b>` +
       (e.audio_url ? `<button class="play" data-audio="${esc(e.audio_url)}">▶</button>` : "") +
       (!agente && e.confianza != null ? pildora(e.confianza) : "") +
@@ -481,7 +501,7 @@ function renderRadio(est) {
       `</div>`;
   }
   idsRadio = ids;
-  $("radio").innerHTML = html || '<div class="vacio">Sin mensajes</div>';
+  conDeslizamiento($("radio"), () => ($("radio").innerHTML = html || '<div class="vacio">Sin mensajes</div>'));
 }
 
 function refrescarRadio() {
@@ -524,7 +544,7 @@ function encolarAudio(url, opc = {}) {
 function actualizarBarra(est) {
   const barra = $("barra-audio");
   if (!itemActual) {
-    barra.hidden = true;
+    if (!barra.hidden) deslizarBloque($("radio"), () => (barra.hidden = true));
     return;
   }
   let html, agente;
@@ -548,7 +568,7 @@ function actualizarBarra(est) {
     barra.dataset.html = html;
     barra.innerHTML = html;
   } // sin reescribir cada segundo (reiniciaría la animación)
-  barra.hidden = false;
+  if (barra.hidden) deslizarBloque($("radio"), () => (barra.hidden = false));
 }
 
 let timerSinAudio = null;

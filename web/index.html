@@ -103,7 +103,7 @@
   path.leaflet-interactive { transition: fill .6s ease, stroke .6s ease, fill-opacity .6s ease, stroke-opacity .6s ease; }
   .leaflet-tooltip.etiqueta-unidad { transition: opacity .3s; }
   #atencion .vacio, #radio .vacio { animation: aparece .4s ease-out; }
-  .entra { animation: entra .28s ease-out both; }
+  .entra { animation: entra .3s ease-out .18s both; } /* entra cuando lo demás ya se corrió */
   .sug.entra { animation-duration: .35s; }
   #barra-audio:not([hidden]) { animation: aparece .2s ease-out; }
   @keyframes entra { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
