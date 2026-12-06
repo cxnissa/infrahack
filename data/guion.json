@@ -40,7 +40,7 @@
       "accion": "saltar",
       "minutos": 9,
       "corta": true,
-      "nota": "Tecla S. La 151 queda en rojo y el agente la llama por radio."
+      "nota": "Tecla S (+9 min). La 151 y la 141 quedan en rojo (más de 8 min sin reportar) y el agente llama a las dos por radio."
     },
     {
       "clip_id": "c04",

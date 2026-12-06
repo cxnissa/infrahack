@@ -111,7 +111,7 @@ Tests: `pytest tests` (sin red).
 ## Guion de demo
 1. Radio con estática: "Ciento cincuenta y uno a Central. En el lugar, fuego avanzando hacia pasaje 5, solicito apoyo de agua." → aparecen el carro, el foco y el pedido.
 2. "Central, ¿grifo más cercano?" → el agente responde **por radio**.
-3. Pasan minutos → rojo: "151 sin reportar hace 8 min" → el agente llama a 151 por radio.
+3. Pasan 9 minutos → rojo: "151 sin reportar hace 9 min" y lo mismo la 141 → el agente llama a las dos por radio.
 4. El fuego avanza hacia zona poblada → "¿Enviar alerta de evacuación?" → la operadora aprueba.
 5. Desde Claude Desktop: "¿qué pedidos siguen pendientes?" vía MCP.
 6. (Stretch) apagar el wifi y seguir funcionando.
