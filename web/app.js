@@ -26,6 +26,7 @@ function crearMapa(datos) {
   map = L.map("mapa").setView(centro, zoom);
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
+    keepBuffer: 6, // precarga teselas alrededor: al deslizar el mapa no aparecen bordes vacíos
     attribution: "© OpenStreetMap",
   }).addTo(map);
 }
@@ -34,7 +35,7 @@ function crearMapa(datos) {
 function dibujarCapasFijas(datos) {
   if (!datos) return;
   for (const z of datos.zonas_pobladas || []) {
-    zonasCirculos[z.id] = L.circle([z.lat, z.lon], { radius: z.radio_m, color: "#8B95A3", weight: 1.5, fillColor: "#8B95A3", fillOpacity: 0.12 })
+    zonasCirculos[z.id] = L.circle([z.lat, z.lon], { radius: z.radio_m, color: "#E5484D", weight: 1.5, opacity: 0, fillColor: "#E5484D", fillOpacity: 0, interactive: false })
       .bindTooltip(z.nombre).addTo(map);
   }
   for (const g of datos.grifos || []) {
@@ -146,6 +147,7 @@ function dibujarUnidades(est) {
       })
         .bindTooltip(esc(u.id), { permanent: true, direction: "right", offset: [10, 0], className: "etiqueta-unidad" })
         .addTo(capaUnidades);
+      if (!r && !clase.startsWith("unidad-roja")) m.getElement()?.classList.add("capa-nueva");
       r = marcadoresUnidad[u.id] = { m, clase, pos: r?.pos || pos };
     }
     r.m.setStyle({ color, fillColor: color });
@@ -214,12 +216,24 @@ function actualizarZonas(est) {
       .map((s) => s.zona_id)
   );
   for (const [id, c] of Object.entries(zonasCirculos)) {
-    if (enRiesgo.has(id)) c.setStyle({ color: "#E5484D", fillColor: "#E5484D", fillOpacity: 0.22 });
-    else c.setStyle({ color: "#8B95A3", fillColor: "#8B95A3", fillOpacity: 0.12 });
+    if (enRiesgo.has(id)) c.setStyle({ opacity: 1, fillOpacity: 0.22 });
+    else c.setStyle({ opacity: 0, fillOpacity: 0 }); // la zona poblada solo se ve cuando está en riesgo
   }
 }
 
-// Cuando algo aparece o se mueve, el mapa encuadra la acción con un vuelo lento (sin acercarse más que ahora)
+// Cuando algo aparece o se mueve, el mapa encuadra la acción con un movimiento lento.
+// Mientras el mapa se mueve no se dibuja nada (las capas creadas a mitad de un vuelo quedan desfasadas):
+// primero llega el mapa y después aparecen o se desplazan los carros y el foco.
+let volando = false;
+let timerVuelo = null;
+
+function terminarVuelo() {
+  if (!volando) return;
+  volando = false;
+  clearTimeout(timerVuelo);
+  if (ultimoEstado) dibujarMapa(ultimoEstado, true);
+}
+
 function seguirNovedades(est) {
   const firma = {};
   for (const u of est.unidades || []) firma["u" + u.id] = posDe(u);
@@ -232,22 +246,38 @@ function seguirNovedades(est) {
     const puntos = Object.values(firma).filter(Boolean);
     for (const f of est.focos || []) if (f.hacia_lat != null) puntos.push([f.hacia_lat, f.hacia_lon]);
     if (cambio && puntos.length) {
-      map.flyToBounds(L.latLngBounds(puntos), {
-        paddingTopLeft: [230, 90], paddingBottomRight: [80, 60], // la leyenda y la etiqueta de arriba no tapan
-        maxZoom: map.getZoom(), duration: 2, easeLinearity: 0.15,
-      });
+      const b = L.latLngBounds(puntos);
+      const margen = { paddingTopLeft: [230, 90], paddingBottomRight: [80, 60] }; // la leyenda y la etiqueta no tapan
+      const z = Math.min(map.getZoom(), map.getBoundsZoom(b, false, L.point(310, 150)));
+      for (const r of Object.values(marcadoresUnidad)) { cancelAnimationFrame(r.m._anim); r.m.setLatLng(r.pos); }
+      volando = true;
+      map.once("moveend", terminarVuelo);
+      timerVuelo = setTimeout(terminarVuelo, 3500); // por si el movimiento se interrumpe
+      if (z === map.getZoom()) map.fitBounds(b, { ...margen, maxZoom: z, animate: true, pan: { duration: 1.6, easeLinearity: 0.2 } });
+      else map.flyToBounds(b, { ...margen, maxZoom: z, duration: 2, easeLinearity: 0.15 });
     }
   }
   firmaAnterior = firma;
 }
 
+// Capas del mapa. Focos y personas se redibujan solo si cambiaron (el estado llega cada 1 s).
+let firmaCapas = "";
+function dibujarMapa(est, forzar) {
+  if (volando) return;
+  dibujarUnidades(est);
+  const f = JSON.stringify([est.focos, est.personas]);
+  if (forzar || f !== firmaCapas) {
+    firmaCapas = f;
+    dibujarFocos(est);
+    dibujarPersonas(est);
+  }
+  actualizarZonas(est);
+}
+
 function renderEstado(est) {
   ultimoEstado = est;
-  dibujarUnidades(est);
-  dibujarFocos(est);
-  dibujarPersonas(est);
-  actualizarZonas(est);
   seguirNovedades(est);
+  dibujarMapa(est);
   renderAtencion(est);
   renderRadio(est);
   if (est.reloj) document.getElementById("reloj").textContent = est.reloj.slice(11, 16);
@@ -385,6 +415,11 @@ function deslizarBloque(el, cambiar) {
   if (!SIN_MOVIMIENTO && Math.abs(dy) > 1) el.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], DESLIZAR);
 }
 
+// Si entran varios a la vez, aparecen de a uno (más fácil de leer).
+function escalonar(cont) {
+  cont.querySelectorAll(".entra").forEach((el, i) => (el.style.animationDelay = `${0.18 + i * 0.6}s`));
+}
+
 let clavesAtencion = new Set(); // lo que ya estaba en pantalla: solo lo nuevo entra con animación
 
 function renderAtencion(est) {
@@ -417,6 +452,7 @@ function renderAtencion(est) {
   // el mapa avisa que hay una decisión esperando (borde rojo), solo mientras la tarjeta está a la vista
   $("cuerpo").classList.toggle("por-aprobar", sugs.some((s) => s.estado === "pendiente"));
   conDeslizamiento($("atencion"), () => ($("atencion").innerHTML = html || '<div class="vacio">Sin pendientes</div>'));
+  escalonar($("atencion"));
 }
 
 function tarjetaSugerencia(s) {
@@ -502,6 +538,7 @@ function renderRadio(est) {
   }
   idsRadio = ids;
   conDeslizamiento($("radio"), () => ($("radio").innerHTML = html || '<div class="vacio">Sin mensajes</div>'));
+  escalonar($("radio"));
 }
 
 function refrescarRadio() {
@@ -757,7 +794,7 @@ async function iniciar() {
   capaUnidades = L.layerGroup().addTo(map);
   capaFocos = L.layerGroup().addTo(map);
   capaPersonas = L.layerGroup().addTo(map);
-  map.on("zoomend", () => ultimoEstado && dibujarFocos(ultimoEstado)); // la flecha depende del zoom
+  map.on("zoomend", () => !volando && ultimoEstado && dibujarFocos(ultimoEstado)); // la flecha depende del zoom
   if (EDITAR) {
     dibujarLugaresEditor(lugaresData);
     activarEditor();
