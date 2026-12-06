@@ -101,7 +101,9 @@
   #cuerpo.por-aprobar::before { content: "EVACUACIÓN POR APROBAR"; position: absolute; top: 14px; left: 0; right: 440px; width: fit-content; margin: 0 auto; z-index: 951; pointer-events: none; padding: 6px 14px; background: var(--critico); color: #fff; font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: .1em; border-radius: 2px; animation: entra .3s ease-out both; }
   @keyframes borde-mapa { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
   .leaflet-overlay-pane path { transition: fill .6s ease, stroke .6s ease, fill-opacity .8s ease, stroke-opacity .8s ease; }
-  .capa-nueva { animation: aparece .6s ease-out; }
+  .capa-nueva { animation: aparece .8s ease-out; }
+  .foco.foco-nuevo { animation: aparece .9s ease-out, pulso 1.4s ease-in-out .9s infinite; }
+  .flecha-nueva { animation: aparece .9s ease-out .5s both; } /* la dirección aparece después del foco */
   .icono-personas { animation: aparece .6s ease-out; }
   .leaflet-tooltip:not(.etiqueta-unidad):not(.etiqueta-lugar) { background: var(--panel); color: var(--texto); border: 1px solid var(--borde); box-shadow: none; font-family: var(--sans); }
   .leaflet-tooltip-top:not(.etiqueta-unidad)::before { border-top-color: var(--borde); }

@@ -167,33 +167,42 @@ function dibujarUnidades(est) {
   }
 }
 
+// Lo que ya estaba dibujado (al redibujar por zoom no se vuelve a animar); lo nuevo aparece con un fundido.
+let focosDibujados = new Set();
+
 function dibujarFocos(est) {
   capaFocos.clearLayers();
+  const dibujados = new Set();
   for (const f of est.focos || []) {
     const pos = posDe(f);
     if (!pos) continue;
+    const kFoco = "f" + f.id, kFlecha = `a${f.id}>${f.hacia_lat},${f.hacia_lon}`;
+    dibujados.add(kFoco).add(kFlecha);
+    const nuevoFoco = !focosDibujados.has(kFoco), nuevaFlecha = !focosDibujados.has(kFlecha);
     L.circle(pos, {
       radius: RADIO_FOCO[f.intensidad] || RADIO_FOCO.medio,
       color: "#F26B1D",
       weight: 2,
       fillColor: "#F26B1D",
       fillOpacity: 0.5,
-      className: "foco",
+      className: nuevoFoco ? "foco foco-nuevo" : "foco",
     })
       .bindTooltip("Foco de fuego (" + esc(f.intensidad || "?") + ")")
       .addTo(capaFocos);
     if (f.hacia_lat != null && f.hacia_lon != null) {
       const fin = [f.hacia_lat, f.hacia_lon];
-      L.polyline([pos, fin], { color: "#F26B1D", weight: 3, dashArray: "8 8" }).addTo(capaFocos);
+      const claseFlecha = nuevaFlecha ? "flecha-nueva" : "";
+      L.polyline([pos, fin], { color: "#F26B1D", weight: 3, dashArray: "8 8", className: claseFlecha }).addTo(capaFocos);
       // punta de flecha calculada en píxeles (se redibuja al hacer zoom)
       const p1 = map.latLngToLayerPoint(pos);
       const p2 = map.latLngToLayerPoint(fin);
       const ang = Math.atan2(p2.y - p1.y, p2.x - p1.x);
       const lado = (d) =>
         map.layerPointToLatLng(L.point(p2.x - 16 * Math.cos(ang + d), p2.y - 16 * Math.sin(ang + d)));
-      L.polyline([lado(0.45), fin, lado(-0.45)], { color: "#F26B1D", weight: 3 }).addTo(capaFocos);
+      L.polyline([lado(0.45), fin, lado(-0.45)], { color: "#F26B1D", weight: 3, className: claseFlecha }).addTo(capaFocos);
     }
   }
+  focosDibujados = dibujados;
 }
 
 function dibujarPersonas(est) {
