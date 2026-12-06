@@ -14,7 +14,7 @@ Todo lo que pasa es un evento: lo que dice una unidad por radio, lo que dice el 
   "id": "ev_0001",
   "t": "2026-12-06T15:41:10",
   "fuente": "radio",
-  "emisor": "B-3",
+  "emisor": "151",
   "receptor": "Central",
   "tipo": "llegada",
   "lugar": "Los Aromos con Pasaje 5",
@@ -24,7 +24,7 @@ Todo lo que pasa es un evento: lo que dice una unidad por radio, lo que dice el 
   "fuego":    {"lugar_id": "quebrada_peumo", "hacia": "pasaje_5", "intensidad": "medio"},
   "personas": null,
   "confianza": 0.82,
-  "texto_original": "Central de B-3, en el lugar...",
+  "texto_original": "Ciento cincuenta y uno a Central. En el lugar...",
   "clip_id": "c01",
   "audio_url": "/audio/clips/c01.wav",
   "decision": null,
@@ -37,7 +37,7 @@ Todo lo que pasa es un evento: lo que dice una unidad por radio, lo que dice el 
 | `id` | `ev_0001`… | el motor al guardar |
 | `t` | ISO sin zona horaria, **hora simulada** | el motor (`reloj.ahora()`) si viene vacío |
 | `fuente` | `radio` · `agente` · `operadora` | quien crea el evento |
-| `emisor` | id de unidad (`B-3`, `B-5`, `F-1`), `Central` o `null` si no se entendió | LLM + corrección |
+| `emisor` | id de unidad (`151`, `141`, `61`), `Central` o `null` si no se entendió | LLM + corrección |
 | `tipo` | ver tabla abajo | LLM |
 | `lugar_id` | un id de `data/lugares.json` o `null` | LLM + fuzzy match |
 | `pedido` | `{"recurso": "agua\|refuerzo\|ambulancia\|carabineros\|otro", "estado": "pendiente\|atendido"}` o `null` | LLM |
@@ -73,7 +73,7 @@ Todo lo que pasa es un evento: lo que dice una unidad por radio, lo que dice el 
 {
   "reloj": "2026-12-06T15:50:00",
   "unidades": [
-    {"id": "B-3", "nombre": "Bomba 3", "tipo": "bomba", "estado": "en_lugar",
+    {"id": "151", "nombre": "Unidad 151 (15ª Cía., Rodelillo)", "tipo": "bomba", "estado": "en_lugar",
      "lugar_id": "aromos_p5", "lat": -33.05, "lon": -71.58,
      "ultimo_reporte": "2026-12-06T15:41:10", "min_sin_reporte": 8.8, "alerta": "roja"}
   ],
@@ -83,7 +83,7 @@ Todo lo que pasa es un evento: lo que dice una unidad por radio, lo que dice el 
      "intensidad": "alto", "t": "2026-12-06T15:52:40"}
   ],
   "pedidos": [
-    {"id": "ped_1", "emisor": "B-3", "recurso": "agua", "lugar_id": "aromos_p5",
+    {"id": "ped_1", "emisor": "151", "recurso": "agua", "lugar_id": "aromos_p5",
      "estado": "pendiente", "t": "2026-12-06T15:41:10", "min_esperando": 8.8, "alerta": "roja"}
   ],
   "personas": [
@@ -91,8 +91,8 @@ Todo lo que pasa es un evento: lo que dice una unidad por radio, lo que dice el 
      "detalle": "vecinos en las casas de arriba", "t": "2026-12-06T15:52:40"}
   ],
   "alertas": [
-    {"id": "silencio_B-3_2026-12-06T15:41:10", "tipo": "silencio", "nivel": "roja",
-     "texto": "B-3 sin reportar hace 8 min", "ref": "B-3"}
+    {"id": "silencio_151_2026-12-06T15:41:10", "tipo": "silencio", "nivel": "roja",
+     "texto": "151 sin reportar hace 8 min", "ref": "151"}
   ],
   "sugerencias": [
     {"id": "evac_villa_alto_aromos", "tipo": "evacuacion", "zona_id": "villa_alto_aromos",
@@ -107,7 +107,7 @@ Todo lo que pasa es un evento: lo que dice una unidad por radio, lo que dice el 
 - Los ids de alertas son **deterministas**: la misma situación da el mismo id. Así se sabe cuándo una alerta es nueva.
 
 ## 3. Datos fijos (`data/`)
-**`data/lugares.json`** (lo arma la compañera con el modo editor del mapa, spec 03):
+**`data/lugares.json`** (se arma con `scripts/armar_lugares.html`: vista satelital con marcas arrastrables y botón "Copiar lugares.json"):
 ```json
 {
   "centro": [-33.054, -71.583],
@@ -124,13 +124,13 @@ Todo lo que pasa es un evento: lo que dice una unidad por radio, lo que dice el 
      "radio_m": 120, "habitantes_aprox": 300, "punto_encuentro": "Cancha Rodelillo"}
   ],
   "unidades": [
-    {"id": "B-3", "nombre": "Bomba 3", "tipo": "bomba", "alias": ["bomba tres", "be tres"]},
-    {"id": "B-5", "nombre": "Bomba 5", "tipo": "bomba", "alias": ["bomba cinco", "be cinco"]},
-    {"id": "F-1", "nombre": "Forestal 1", "tipo": "forestal", "alias": ["forestal uno", "efe uno"]}
+    {"id": "151", "nombre": "Unidad 151 (15ª Cía., Rodelillo)", "tipo": "bomba", "habla": "ciento cincuenta y uno", "alias": ["ciento cincuenta y uno", "uno cinco uno"]},
+    {"id": "141", "nombre": "Unidad 141 (14ª Cía.)", "tipo": "bomba", "habla": "ciento cuarenta y uno", "alias": ["ciento cuarenta y uno"]},
+    {"id": "61", "nombre": "Unidad 61 (forestal)", "tipo": "forestal", "habla": "sesenta y uno", "alias": ["sesenta y uno", "la forestal"]}
   ]
 }
 ```
-⚠️ El centro es aproximado: **verificar en openstreetmap.org buscando "Rodelillo, Valparaíso"**.
+✅ Ya armado por el equipo (`data/lugares.json`) sobre la vista satelital de Rodelillo.
 
 **Ids obligatorios** (el guion y los tests los usan; las coordenadas se eligen en el mapa):
 
@@ -141,7 +141,7 @@ Todo lo que pasa es un evento: lo que dice una unidad por radio, lo que dice el 
 | `pasaje_5` | Pasaje 5 | calle (entre la quebrada y la villa) |
 | `aromos_acacias` | Los Aromos con Las Acacias | cruce |
 | `acacias_p3` | Las Acacias con Pasaje 3 | cruce |
-| `camino_polvora` | Camino La Pólvora | calle (acceso de F-1) |
+| `camino_polvora` | Camino La Pólvora | calle (acceso de 61) |
 | `flanco_norte` | Flanco norte de la quebrada | punto |
 | `villa_alto_aromos` | Villa Alto Los Aromos | zona poblada: centro a ~350 m de `pasaje_5` y a más de 500 m de `quebrada_peumo`, radio 120 m |
 | `grifo_1`, `grifo_2`, `grifo_3` | grifos | grifos (uno cerca de `acacias_p3`) |
@@ -156,8 +156,8 @@ Si prefieren usar nombres reales de calles que se ven en el mapa, se puede (son 
 ```json
 {"tipo": "estado", "estado": { ...Estado... }}
 {"tipo": "procesando", "clip_id": "c01", "audio_url": "/audio/clips/c01.wav"}
-{"tipo": "transcripcion", "clip_id": "c01", "texto": "Central de B-3...", "evento_id": "ev_0003"}
-{"tipo": "radio", "id": "ev_0004", "de": "Central", "para": "B-3", "texto": "B-3 de Central, confirmen posición. Cambio.", "audio_url": "/audio/out/ab12.wav", "motivo": "silencio"}
+{"tipo": "transcripcion", "clip_id": "c01", "texto": "Ciento cincuenta y uno a Central...", "evento_id": "ev_0003"}
+{"tipo": "radio", "id": "ev_0004", "de": "Central", "para": "151", "texto": "Central a 151. Sin reporte hace 9 minutos. Indique ubicación y estado de su personal.", "audio_url": "/audio/out/ab12.wav", "motivo": "silencio"}
 {"tipo": "error", "mensaje": "No se pudo transcribir c04"}
 ```
 - `estado` se manda **después de cada cambio y cada 1 segundo** (para que corran los minutos sin reporte).
@@ -225,20 +225,24 @@ Así **ninguna mitad bloquea a la otra**: B prueba con `POST /api/evento` y `dat
 
 ## 7. Reloj de la demo
 - La hora simulada parte en `2026-12-06T15:40:00` y avanza a velocidad real.
-- `POST /api/reloj/saltar {"minutos": 6}` adelanta el reloj (tecla **S** en el mapa). Así "B-3 sin reportar hace 8 min" aparece en segundos.
+- `POST /api/reloj/saltar {"minutos": 6}` adelanta el reloj (tecla **S** en el mapa). Así "151 sin reportar hace 8 min" aparece en segundos.
 - Umbrales (en `estado/config.py`): `SILENCIO_AMARILLA_MIN = 5`, `SILENCIO_ROJA_MIN = 8`, `PEDIDO_ROJA_MIN = 5`, `EVAC_UMBRAL_M = 200`, `CONFIANZA_MIN = 0.6`.
 
 ## 8. Escenario de la demo (resumen; el detalle está en `data/guion.json`)
-Incendio forestal en la Quebrada El Peumo, Rodelillo, Valparaíso. Tarde de verano, viento. Unidades: **B-3, B-5, F-1** y **Central** (operadora + agente).
+Incendio forestal en la Quebrada El Peumo, Rodelillo, Valparaíso. Tarde de verano, viento. Unidades: **151, 141, 61** y **Central** (operadora + agente).
+
+**Cómo hablan** (ver `plan/INVESTIGACION_RADIO.md`): Valparaíso nombra sus carros con números (la 15ª Compañía cubre Rodelillo → 151). Formato de llamada: "<unidad> a Central", sin "cambio". Las claves radiales son **configurables**: si esto se integra con un Cuerpo de Bomberos, cada Cuerpo carga las suyas en `vocabulario.json`. En la demo casi no usamos claves: todo va en lenguaje claro.
+
+`habla` en cada unidad es cómo se pronuncia; el agente usa ese texto para el TTS ("Central a ciento cincuenta y uno").
 
 | Paso | Quién | Qué pasa en pantalla |
 |---|---|---|
-| c01 | B-3 llega a Los Aromos con Pasaje 5: el fuego avanza hacia el pasaje 5 y pide agua | aparecen el carro, el foco y el pedido |
-| c02 | F-1 en ruta por Camino La Pólvora | F-1 en camino |
-| c03 | B-5 en Las Acacias con Pasaje 3: "¿grifo más cercano?" | **el agente responde por radio** |
-| tecla S | +6 min | B-3 en rojo → **el agente llama a B-3** |
-| c04 | B-3 con mucho ruido, no se entiende | confianza baja → **"B-3, repita ubicación"** |
-| c05 | B-3: se repliegan, el fuego cruzó el pasaje 5 hacia la villa y hay vecinos | foco se mueve, personas en riesgo, **sugerencia de evacuación** |
+| c01 | 151 llega a Los Aromos con Pasaje 5: el fuego avanza hacia el pasaje 5 y pide agua | aparecen el carro, el foco y el pedido |
+| c02 | 61 en ruta por Camino La Pólvora | 61 en camino |
+| c03 | 141 en Las Acacias con Pasaje 3: "¿grifo más cercano?" | **el agente responde por radio** |
+| tecla S | +6 min | 151 en rojo → **el agente llama a 151** |
+| c04 | 151 con mucho ruido, no se entiende | confianza baja → **"151, repita ubicación"** |
+| c05 | 151: se repliegan, el fuego cruzó el pasaje 5 hacia la villa, hay vecinos y un adulto mayor; pide evacuación y Carabineros | foco se mueve, personas en riesgo, pedido de Carabineros, **sugerencia de evacuación** |
 | clic | la operadora aprueba | **el agente anuncia la evacuación por radio** |
-| c06 | F-1 en el flanco norte, conectado al grifo, "el agua está llegando a B-3" | pedido atendido |
-| Claude Desktop | "¿qué pedidos siguen pendientes?" | responde vía MCP |
+| c06 | 61 en el flanco norte, conectado al grifo, "el agua está llegando a 151" | pedido atendido |
+| Claude Desktop | "¿qué pedidos siguen pendientes?" | responde vía MCP: Carabineros, pedido por la 151 |

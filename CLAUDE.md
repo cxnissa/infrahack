@@ -27,9 +27,9 @@ La operadora de la central de alarmas de un Cuerpo de regiones: escucha todo a l
 ## Funcionalidades (por prioridad)
 1. **Escucha** (núcleo): clip de audio → transcripción → LLM extrae JSON → estado de la emergencia.
 2. **Mapa vivo** (núcleo): carros, foco(s) de fuego, pedidos, personas en riesgo. Lugares inventados con coordenadas fijas (sin geocodificar).
-3. **Nota lo que falta** (núcleo): temporizador por unidad → "B-3 sin reportar hace 8 min"; pedidos sin respuesta → alerta roja.
-4. **Habla por radio**: TTS (ElevenLabs) + filtro de radio (pasa banda 300–3000 Hz + estática). Responde preguntas ("Central, ¿grifo más cercano?") y pide confirmaciones ("B-3, confirmen posición").
-5. **Si no entiende, pregunta**: confianza baja → "B-3, repita ubicación". La operadora ve audio + texto y corrige con un clic.
+3. **Nota lo que falta** (núcleo): temporizador por unidad → "151 sin reportar hace 8 min"; pedidos sin respuesta → alerta roja.
+4. **Habla por radio**: TTS (ElevenLabs) + filtro de radio (pasa banda 300–3000 Hz + estática). Responde preguntas ("Central, ¿grifo más cercano?") y pide confirmaciones ("151, confirmen posición").
+5. **Si no entiende, pregunta**: confianza baja → "151, repita ubicación". La operadora ve audio + texto y corrige con un clic.
 6. **Sugiere evacuación**: fuego a < X m de zona poblada → borrador de alerta → **una persona aprueba**. Nunca automático.
 7. **MCP server**: `estado_emergencia`, `pedidos_pendientes`, `unidades_sin_reporte`, `linea_de_tiempo`. Demo: consultarlo desde Claude Desktop.
 8. **Caja negra**: línea de tiempo completa al final (insumo para el parte).
@@ -51,7 +51,7 @@ Fuera de alcance: hardware de radio real, escuchar frecuencias reales, alertas S
 ```json
 {
   "t": "2026-12-06T03:12:40",
-  "emisor": "B-3",
+  "emisor": "151",
   "receptor": "Central",
   "tipo": "llegada | ubicacion | pedido | alerta_personas | avance_fuego | confirmacion | pregunta | otro",
   "lugar": "Los Aromos con Pasaje 5",
@@ -84,9 +84,9 @@ Fuera de alcance: hardware de radio real, escuchar frecuencias reales, alertas S
 Dormir por turnos ~1 h cerca de las 06:00.
 
 ## Guion de demo
-1. Radio con estática: "Central de B-3, en el lugar, fuego avanzando hacia pasaje 5, necesitamos apoyo de agua." → aparecen el carro, el foco y el pedido.
+1. Radio con estática: "Ciento cincuenta y uno a Central. En el lugar, fuego avanzando hacia pasaje 5, solicito apoyo de agua." → aparecen el carro, el foco y el pedido.
 2. "Central, ¿grifo más cercano?" → el agente responde **por radio**.
-3. Pasan minutos → rojo: "B-3 sin reportar hace 8 min" → el agente llama a B-3 por radio.
+3. Pasan minutos → rojo: "151 sin reportar hace 8 min" → el agente llama a 151 por radio.
 4. El fuego avanza hacia zona poblada → "¿Enviar alerta de evacuación?" → la operadora aprueba.
 5. Desde Claude Desktop: "¿qué pedidos siguen pendientes?" vía MCP.
 6. (Stretch) apagar el wifi y seguir funcionando.

@@ -1,0 +1,160 @@
+{
+  "centro": [
+    -33.06398,
+    -71.57351
+  ],
+  "zoom": 17,
+  "lugares": [
+    {
+      "id": "quebrada_peumo",
+      "nombre": "Quebrada El Peumo",
+      "tipo": "quebrada",
+      "lat": -33.06704,
+      "lon": -71.57428,
+      "alias": [
+        "quebrada el peumo",
+        "la quebrada",
+        "el peumo"
+      ]
+    },
+    {
+      "id": "flanco_norte",
+      "nombre": "Flanco norte de la quebrada",
+      "tipo": "punto",
+      "lat": -33.0665,
+      "lon": -71.572,
+      "alias": [
+        "flanco norte",
+        "el flanco norte"
+      ]
+    },
+    {
+      "id": "pasaje_5",
+      "nombre": "Pasaje 5",
+      "tipo": "calle",
+      "lat": -33.0629,
+      "lon": -71.57557,
+      "alias": [
+        "pasaje cinco",
+        "el pasaje 5",
+        "el cinco"
+      ]
+    },
+    {
+      "id": "aromos_p5",
+      "nombre": "Los Aromos con Pasaje 5",
+      "tipo": "cruce",
+      "lat": -33.06361,
+      "lon": -71.57652,
+      "alias": [
+        "aromos con pasaje cinco",
+        "los aromos con el cinco"
+      ]
+    },
+    {
+      "id": "aromos_acacias",
+      "nombre": "Los Aromos con Las Acacias",
+      "tipo": "cruce",
+      "lat": -33.0625,
+      "lon": -71.5778,
+      "alias": [
+        "aromos con acacias",
+        "los aromos con las acacias"
+      ]
+    },
+    {
+      "id": "acacias_p3",
+      "nombre": "Las Acacias con Pasaje 3",
+      "tipo": "cruce",
+      "lat": -33.06321,
+      "lon": -71.57937,
+      "alias": [
+        "acacias con pasaje tres",
+        "las acacias con el tres"
+      ]
+    },
+    {
+      "id": "camino_polvora",
+      "nombre": "Camino La Pólvora",
+      "tipo": "calle",
+      "lat": -33.0694,
+      "lon": -71.56891,
+      "alias": [
+        "la pólvora",
+        "camino la polvora"
+      ]
+    }
+  ],
+  "grifos": [
+    {
+      "id": "grifo_1",
+      "nombre": "Grifo Los Aromos",
+      "lat": -33.06443,
+      "lon": -71.57683
+    },
+    {
+      "id": "grifo_2",
+      "nombre": "Grifo Las Acacias",
+      "lat": -33.06326,
+      "lon": -71.57884
+    },
+    {
+      "id": "grifo_3",
+      "nombre": "Grifo Pasaje 3",
+      "lat": -33.06113,
+      "lon": -71.57285
+    }
+  ],
+  "zonas_pobladas": [
+    {
+      "id": "villa_alto_aromos",
+      "nombre": "Villa Alto Los Aromos",
+      "lat": -33.06087,
+      "lon": -71.57428,
+      "radio_m": 120,
+      "habitantes_aprox": 300,
+      "punto_encuentro": "Cancha Rodelillo",
+      "alias": [
+        "villa alto los aromos",
+        "villa los aromos",
+        "la villa"
+      ]
+    }
+  ],
+  "unidades": [
+    {
+      "id": "151",
+      "nombre": "Unidad 151 (15ª Cía., Rodelillo)",
+      "tipo": "bomba",
+      "habla": "ciento cincuenta y uno",
+      "alias": [
+        "ciento cincuenta y uno",
+        "uno cinco uno",
+        "quince uno",
+        "la ciento cincuenta y uno"
+      ]
+    },
+    {
+      "id": "141",
+      "nombre": "Unidad 141 (14ª Cía.)",
+      "tipo": "bomba",
+      "habla": "ciento cuarenta y uno",
+      "alias": [
+        "ciento cuarenta y uno",
+        "uno cuatro uno",
+        "catorce uno"
+      ]
+    },
+    {
+      "id": "61",
+      "nombre": "Unidad 61 (forestal)",
+      "tipo": "forestal",
+      "habla": "sesenta y uno",
+      "alias": [
+        "sesenta y uno",
+        "seis uno",
+        "la forestal"
+      ]
+    }
+  ]
+}

@@ -1,51 +1,91 @@
 {
-  "nota": "Borrador. Cony lo ajusta al grabar. texto_esperado sirve como plan B y como verdad para evaluar la escucha.",
+  "nota": "Formato de llamada según plan/INVESTIGACION_RADIO.md: '<unidad> a Central', sin 'cambio'. texto_esperado sirve como plan B y como verdad para evaluar la escucha. 'corta': true marca los pasos de la demo de mesa (~90 s); la larga usa todos.",
   "pasos": [
     {
       "clip_id": "c01",
-      "voz": "B-3",
-      "texto_esperado": "Central de B-3, diez dos, en el lugar, Los Aromos con Pasaje 5. Fuego de pastizal en la quebrada El Peumo avanzando hacia el pasaje 5. Necesitamos apoyo de agua. Cambio.",
-      "esperado": {"emisor": "B-3", "tipo": "llegada", "lugar_id": "aromos_p5", "pedido": "agua", "fuego_hacia": "pasaje_5"}
+      "voz": "151",
+      "corta": true,
+      "texto_esperado": "Ciento cincuenta y uno a Central. En el lugar, Los Aromos con pasaje 5, Rodelillo. Fuego en pastizal y eucaliptos en la quebrada El Peumo, la cabeza avanza hacia pasaje 5 con viento sur. Solicito apoyo de agua.",
+      "esperado": {
+        "emisor": "151",
+        "tipo": "llegada",
+        "lugar_id": "aromos_p5",
+        "pedido": "agua",
+        "fuego_hacia": "pasaje_5"
+      }
     },
     {
       "clip_id": "c02",
-      "voz": "F-1",
-      "texto_esperado": "Central de F-1, en ruta por Camino La Pólvora, llegamos en cinco minutos. Cambio.",
-      "esperado": {"emisor": "F-1", "tipo": "en_ruta", "lugar_id": "camino_polvora"}
+      "voz": "61",
+      "corta": false,
+      "texto_esperado": "Sesenta y uno a Central. Unidad forestal en ruta por Camino La Pólvora, cuatro voluntarios, estanque lleno. Llegada estimada ocho minutos.",
+      "esperado": {
+        "emisor": "61",
+        "tipo": "en_ruta",
+        "lugar_id": "camino_polvora"
+      }
     },
     {
       "clip_id": "c03",
-      "voz": "B-5",
-      "texto_esperado": "Central de B-5, en el lugar en Las Acacias con Pasaje 3. ¿Cuál es el grifo más cercano? Cambio.",
-      "esperado": {"emisor": "B-5", "tipo": "pregunta", "lugar_id": "acacias_p3"}
+      "voz": "141",
+      "corta": true,
+      "texto_esperado": "Ciento cuarenta y uno a Central. En el lugar, Las Acacias con pasaje 3, flanco izquierdo. Consulto grifo más cercano para alimentar el carro.",
+      "esperado": {
+        "emisor": "141",
+        "tipo": "pregunta",
+        "lugar_id": "acacias_p3"
+      }
     },
     {
       "accion": "saltar",
       "minutos": 6,
-      "nota": "Tecla S. B-3 queda en rojo y el agente lo llama por radio."
+      "corta": true,
+      "nota": "Tecla S. La 151 queda en rojo y el agente la llama por radio."
     },
     {
       "clip_id": "c04",
-      "voz": "B-3",
-      "texto_esperado": "Central de B-3... nos replegamos hacia... [ruido] ...cruzó el... Cambio.",
+      "voz": "151",
+      "corta": false,
+      "estatica": "fuerte",
+      "texto_esperado": "Ciento cincuenta y... pasaje... nos... tirar... agua...",
       "nota": "Grabar entrecortado y con MUCHA estática. Tiene que salir con confianza baja.",
-      "esperado": {"emisor": "B-3", "tipo": "otro", "lugar_id": null, "confianza_max": 0.6}
+      "esperado": {
+        "emisor": "151",
+        "tipo": "otro",
+        "lugar_id": null,
+        "confianza_max": 0.6
+      }
     },
     {
       "clip_id": "c05",
-      "voz": "B-3",
-      "texto_esperado": "Central de B-3, nos replegamos a Los Aromos con Las Acacias. El fuego cruzó el pasaje 5 y va hacia la villa Alto Los Aromos. Hay vecinos en las casas de arriba. Cambio.",
-      "esperado": {"emisor": "B-3", "tipo": "avance_fuego", "lugar_id": "aromos_acacias", "fuego_hacia": "villa_alto_aromos", "personas": "villa_alto_aromos"}
+      "voz": "151",
+      "corta": true,
+      "texto_esperado": "Ciento cincuenta y uno a Central, urgente. Nos replegamos a Los Aromos con Las Acacias. El fuego cruzó el pasaje 5 hacia Villa Alto Los Aromos. Hay vecinos en las casas, un adulto mayor. Solicito evacuación y Carabineros.",
+      "esperado": {
+        "emisor": "151",
+        "tipo": "avance_fuego",
+        "lugar_id": "aromos_acacias",
+        "fuego_hacia": "villa_alto_aromos",
+        "personas": "villa_alto_aromos",
+        "pedido": "carabineros"
+      }
     },
     {
       "accion": "aprobar",
+      "corta": true,
       "nota": "La operadora aprueba la evacuación con un clic. El agente la anuncia por radio."
     },
     {
       "clip_id": "c06",
-      "voz": "F-1",
-      "texto_esperado": "Central de F-1, en el lugar en el flanco norte, conectados al grifo de Las Acacias. El agua está llegando a B-3. Cambio.",
-      "esperado": {"emisor": "F-1", "tipo": "llegada", "lugar_id": "flanco_norte", "pedido_atendido": "agua"}
+      "voz": "61",
+      "corta": false,
+      "texto_esperado": "Sesenta y uno a Central. En el lugar, flanco norte, conectados al grifo de Las Acacias. Abastecemos de agua a la ciento cincuenta y uno. Brigadistas de CONAF trabajando en la cola.",
+      "esperado": {
+        "emisor": "61",
+        "tipo": "llegada",
+        "lugar_id": "flanco_norte",
+        "pedido_atendido": "agua"
+      }
     }
   ]
 }

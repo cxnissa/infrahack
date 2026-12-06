@@ -16,7 +16,7 @@ La modernización en curso (P25, DMR) mejora el **canal**, pero no ayuda a **ent
 2. **Mapa vivo:** carros, focos, pedidos y personas en riesgo.
 3. **Nota lo que falta:** unidades sin reportar y pedidos sin respuesta.
 4. **Habla por radio:** responde preguntas y pide confirmaciones con voz filtrada de radio.
-5. **Si no entiende, pregunta:** "B-3, repita ubicación".
+5. **Si no entiende, pregunta:** "151, repita ubicación".
 6. **Sugiere evacuación:** siempre la aprueba una persona.
 7. **MCP server:** cualquier agente puede consultar el estado de la emergencia.
 8. **Caja negra:** la línea de tiempo completa del incidente.

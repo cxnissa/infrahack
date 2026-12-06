@@ -6,7 +6,7 @@ Si a las 04:30 el clip no mueve el mapa, **se corta todo lo demás** y solo se a
 
 **Roles**
 - 🎙️ **A — Cony · Voz y agente:** audio, transcripción, LLM, TTS, radio, MCP. Lidera el pitch y pule la UI al final.
-- 🗺️ **B — Compañera · Mapa y estado:** backend, estado de la emergencia, mapa, alertas. Todo en Python con specs claras y tests: ideal para trabajar con Sonnet.
+- 🗺️ **B — Christel · Mapa y estado:** backend, estado de la emergencia, mapa, alertas. Todo en Python con specs claras y tests: ideal para trabajar con Sonnet.
 - Stack: Python + FastAPI + SQLite + un index.html con Leaflet. Las dos en Claude Code. Repo público creado por Cony.
 - Lugar: un cerro real de Valparaíso, con calles y puntos inventados encima.
 - Modo sin internet: **descartado** (el MacBook Neo tiene 8 GB). En su lugar, ElevenLabs a fondo para competir por el premio de mejor uso.
@@ -49,9 +49,9 @@ Si a las 04:30 el clip no mueve el mapa, **se corta todo lo demás** y solo se a
 ## 04:55 – 06:15 · Bloque 3
 | 🎙️ A | 🗺️ B |
 |---|---|
-| TTS (ElevenLabs) + filtro de radio (suena a walkie) | Alerta roja "B-3 sin reportar hace 8 min" |
+| TTS (ElevenLabs) + filtro de radio (suena a walkie) | Alerta roja "151 sin reportar hace 8 min" |
 | Respuesta a "¿grifo más cercano?" por radio | Sugerencia de evacuación con botón **Aprobar** |
-| Si confianza baja → "B-3, repita ubicación" | Panel de pedidos pendientes |
+| Si confianza baja → "151, repita ubicación" | Panel de pedidos pendientes |
 
 ## 06:15 – 06:45 · Prueba del guion de demo completo (juntas)
 - [ ] Pasos 1–4 del guion de demo, de principio a fin, sin tocar código

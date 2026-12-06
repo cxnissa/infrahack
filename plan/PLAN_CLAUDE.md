@@ -20,10 +20,10 @@ Decisiones de diseño clave:
 - La demo avanza con **Espacio** (clip siguiente del guion), **S** (+6 min) y **R** (reiniciar).
 
 ## Decisiones (confirmadas 06-12 01:00)
-- A = Cony, B = compañera (poca experiencia, sabe algo de Python: specs muy concretas, con tests y ejemplos).
+- A = Cony, B = Christel (poca experiencia, sabe algo de Python: specs muy concretas, con tests y ejemplos).
 - Lugar: cerro real de Valparaíso con calles y puntos inventados.
 - Keys ya en mano: ElevenLabs, Mistral, Velum. LLM principal: mistral-small.
-- Escenario: incendio forestal que baja hacia casas en Rodelillo; 3 unidades (B-3, B-5, F-1) + Central.
+- Escenario: incendio forestal que baja hacia casas en Rodelillo; 3 unidades (151, 141, 61) + Central.
 - Demo en la mesa: clips pregrabados que avanzan con la barra espaciadora, sin micrófono en vivo. Corre en el notebook de Cony.
 - El agente llama solo a las unidades en silencio; la evacuación siempre con clic.
 - Entorno: Python 3.11 con uv (el sistema tiene 3.9). Sin ffmpeg: usar afconvert.

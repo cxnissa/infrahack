@@ -1,5 +1,5 @@
 # 03 · Mapa en vivo
-**Dueña:** Compañera (Cony pule el diseño en el bloque 4) · **Bloques:** 1 y 2
+**Dueña:** Christel (Cony pule el diseño en el bloque 4) · **Bloques:** 1 y 2
 
 ## Objetivo
 Una sola página que la operadora mira durante toda la emergencia. Muestra el mapa con todo lo que pasa, la radio transcrita y lo que requiere su atención. Es también **la pantalla de la demo**: tiene que entenderse en 5 segundos desde un metro de distancia.
@@ -16,10 +16,10 @@ Sin npm, sin build y sin frameworks. JavaScript plano.
 ```
 ┌───────────────────────────────────────────────────────────────┬──────────────────────┐
 │ CANAL 0 · Incendio forestal Rodelillo    15:52  ● EN VIVO      │  ATENCIÓN (rojo)     │
-├───────────────────────────────────────────────────────────────┤  · B-3 sin reportar  │
+├───────────────────────────────────────────────────────────────┤  · 151 sin reportar  │
 │                                                               │    hace 9 min        │
 │                     MAPA (Leaflet + OSM)                      │  · Pedido de agua    │
-│   ● B-3   ● B-5   ● F-1   🔥 foco → flecha hacia la villa      │    sin respuesta     │
+│   ● 151   ● 141   ● 61   🔥 foco → flecha hacia la villa      │    sin respuesta     │
 │   ◯ Villa Alto Los Aromos (círculo, rojo si está en riesgo)   │  ┌────────────────┐  │
 │   💧 grifos   ⚠ personas en riesgo                             │  │ ¿EVACUAR VILLA?│  │
 │                                                               │  │ [Aprobar] [No] │  │
@@ -27,10 +27,10 @@ Sin npm, sin build y sin frameworks. JavaScript plano.
 │                                                               ├──────────────────────┤
 │                                                               │  RADIO (más nuevo    │
 │                                                               │  arriba)             │
-│                                                               │  15:51 B-3 ▶ 86%     │
+│                                                               │  15:51 151 ▶ 86%     │
 │                                                               │  "nos replegamos…"   │
 │                                                               │  15:50 CENTRAL 🤖    │
-│                                                               │  "B-3, repita…"      │
+│                                                               │  "151, repita…"      │
 └───────────────────────────────────────────────────────────────┴──────────────────────┘
   [Espacio] siguiente clip   [S] +6 min   [R] reiniciar   (barra chica, abajo)
 ```
@@ -43,7 +43,7 @@ Sin npm, sin build y sin frameworks. JavaScript plano.
 - Centro y zoom desde `data/lugares.json` (servir `/data/lugares.json` como estático o con una ruta).
 - Capas fijas (se dibujan una vez): zonas pobladas (círculo con `radio_m`, gris), grifos (punto azul chico con tooltip).
 - Capas dinámicas (se redibujan con cada `estado`; lo más simple es `layerGroup.clearLayers()` y volver a dibujar):
-  - **Unidades**: `circleMarker` con etiqueta permanente (`B-3`). Color según `alerta`: null → azul oscuro, `amarilla` → ámbar, `roja` → rojo parpadeante (clase CSS con animación). `en_ruta` → borde punteado.
+  - **Unidades**: `circleMarker` con etiqueta permanente (`151`). Color según `alerta`: null → azul oscuro, `amarilla` → ámbar, `roja` → rojo parpadeante (clase CSS con animación). `en_ruta` → borde punteado.
   - **Foco**: círculo rojo/naranja con radio según intensidad (bajo 40 m, medio 70 m, alto 110 m) y animación de pulso. Si tiene `hacia`, una línea discontinua con flecha hasta `hacia_lat`/`hacia_lon`.
   - **Personas en riesgo**: ícono ⚠ (divIcon) con tooltip del detalle.
   - **Zona en riesgo**: si hay una sugerencia de evacuación para una zona, el círculo de esa zona se pone rojo transparente.
@@ -59,6 +59,11 @@ Sin npm, sin build y sin frameworks. JavaScript plano.
 - Los mensajes del agente se distinguen: fondo distinto y etiqueta "CENTRAL · agente".
 - Al recibir `{"tipo": "procesando"}`: un ítem temporal "Escuchando c04…" con animación.
 - **Corregir** (solo en ítems con confianza < 0.8): botón ✎ que despliega dos `<select>` (emisor y lugar, con las opciones de `lugares.json`) y "Guardar" → `POST /api/eventos/{id}/corregir`.
+
+**Subtítulos de radio** (la sala va a tener ruido: la demo tiene que entenderse **sin sonido**)
+- Cada clip que suena y cada mensaje del agente aparece en grande sobre la parte de abajo del mapa: `151 → CENTRAL: "nos replegamos a Los Aromos…"`, por 6 s o hasta que llegue el siguiente.
+- Los mensajes del agente van con otro color y el ícono 🤖.
+- Para la mesa: audífonos para el juez + subtítulos para todos los demás.
 
 **Audio**
 - Mensaje `{"tipo": "radio"}` → `new Audio(audio_url).play()`. Encolar si ya hay uno sonando (que no se pisen).
@@ -81,7 +86,7 @@ Sin npm, sin build y sin frameworks. JavaScript plano.
 
 ## Criterios de aceptación
 1. Con el servidor corriendo y `python -m estado.cargar_ejemplo`, el mapa cuenta la historia completa sin tocar nada: unidades que aparecen, foco que avanza, pedido que se abre y se cierra, sugerencia de evacuación.
-2. Tecla S → en ≤ 1 s B-3 aparece en rojo en el mapa y en ATENCIÓN.
+2. Tecla S → en ≤ 1 s 151 aparece en rojo en el mapa y en ATENCIÓN.
 3. Aprobar la evacuación cambia la tarjeta y la zona en ≤ 1 s.
 4. Recargar la página a mitad de la demo recupera todo el estado.
 5. El modo editor permite armar `lugares.json` completo en menos de 20 minutos.
@@ -90,7 +95,7 @@ Sin npm, sin build y sin frameworks. JavaScript plano.
 | # | Bloque | Tarea | Prompt para Sonnet |
 |---|---|---|---|
 | 1 | 1 (02:00) | `index.html` + `app.js` con el mapa centrado en Rodelillo y el **modo editor** | "Lee specs/00 §3 y specs/03. Implementa el mapa base y el modo editor (?editar=1)." |
-| 2 | 1 (02:15) | **Armar `data/lugares.json`** con el modo editor (todos los ids obligatorios + 3 grifos + 1 zona poblada + las 3 unidades). Persona, no Sonnet: elegir puntos que tengan sentido en el mapa real. | — |
+| 2 | arranque | **Armar `data/lugares.json`** con `scripts/armar_lugares.html` (vista satelital, marcas arrastrables, revisa distancias y copia el JSON). Lo hacen las dos en el arranque. | — |
 | 3 | 1 (02:30) | WebSocket + render de unidades, foco y pedidos desde `estado`. Probar con `POST /api/evento` a mano. | "Implementa la conexión WebSocket y el render de unidades, focos, personas y zonas según specs/03." |
 | 4 | 2 (04:15) | Paneles ATENCIÓN y RADIO + teclas de la demo + botón Iniciar consola + cola de audio | "Implementa los paneles ATENCIÓN y RADIO, las teclas y la cola de audio según specs/03." |
 | 5 | 3 | Corregir evento + tarjeta de sugerencia con Aprobar/Descartar | "Implementa la corrección de eventos y las tarjetas de sugerencia según specs/03." |

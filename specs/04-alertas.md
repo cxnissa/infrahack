@@ -1,5 +1,5 @@
 # 04 · Alertas y sugerencia de evacuación
-**Dueña:** Compañera · **Bloque:** 3 · **Dificultad:** baja. Son reglas simples sobre el estado, todas con tests.
+**Dueña:** Christel · **Bloque:** 3 · **Dificultad:** baja. Son reglas simples sobre el estado, todas con tests.
 
 ## Objetivo
 "Notar lo que falta": unidades que dejaron de reportar, pedidos sin respuesta, mensajes que no se entendieron y fuego cerca de casas. **La evacuación nunca se envía sola: solo se sugiere y una persona la aprueba.**
@@ -49,8 +49,8 @@ Modifica y devuelve `estado`: llena `alertas`, `sugerencias` y el campo `alerta`
 
 ## Tests (`tests/test_reglas.py`)
 Con el `conftest` de la spec 02 y `data/eventos_ejemplo.json`:
-1. Eventos 1–3 con `ahora = 15:46` → B-3 amarilla (5 min), sin alertas de silencio.
-2. Eventos 1–3 con `ahora = 15:50` → B-3 roja + 1 alerta `silencio_B-3_...`; B-5 amarilla; F-1 sin alerta (está `en_ruta`).
+1. Eventos 1–3 con `ahora = 15:46` → 151 amarilla (5 min), sin alertas de silencio.
+2. Eventos 1–3 con `ahora = 15:50` → 151 roja + 1 alerta `silencio_151_...`; 141 amarilla; 61 sin alerta (está `en_ruta`).
 3. Eventos 1–3 con `ahora = 15:47` → alerta `pedido_ped_1` roja (6 min).
 4. Eventos 1–4 → alerta `conf_ev_0004` amarilla. Eventos 1–5 → esa alerta ya no está.
 5. Eventos 1–3 → **sin** sugerencias. Eventos 1–5 → sugerencia `evac_villa_alto_aromos` pendiente, con `distancia_m` ≈ 230, y alerta roja de evacuación.
@@ -60,7 +60,7 @@ Con el `conftest` de la spec 02 y `data/eventos_ejemplo.json`:
 
 ## Criterios de aceptación
 1. `pytest tests/test_reglas.py` pasa.
-2. En la demo: tecla S → B-3 rojo y alerta visible; c05 → tarjeta "¿Enviar alerta de evacuación?".
+2. En la demo: tecla S → 151 rojo y alerta visible; c05 → tarjeta "¿Enviar alerta de evacuación?".
 3. Ninguna regla manda nada por radio ni "envía" nada: solo calcula.
 
 ## Plan de tareas

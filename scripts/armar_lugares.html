@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Armar lugares · Rodelillo</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  html,body{height:100%;margin:0;font-family:system-ui,-apple-system,sans-serif}
+  #app{display:grid;grid-template-columns:1fr 360px;height:100%}
+  #map{height:100%}
+  aside{overflow:auto;padding:14px 16px;background:#141a21;color:#e6ebf0;font-size:14px;line-height:1.45}
+  h1{font-size:17px;margin:0 0 6px}
+  p{margin:6px 0;color:#aab6c2}
+  .check{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid #26303b}
+  .ok{color:#5cc996}.warn{color:#f0a23a}
+  .legend div{display:flex;gap:8px;align-items:center;margin:3px 0}
+  .sw{width:12px;height:12px;border-radius:50%;display:inline-block}
+  button{font:600 14px system-ui;padding:8px 12px;border-radius:6px;border:0;background:#f0a23a;color:#141a21;cursor:pointer;margin-top:8px}
+  textarea{width:100%;height:160px;margin-top:8px;font:12px ui-monospace,monospace;background:#0d1116;color:#cfd8e1;border:1px solid #26303b;border-radius:6px}
+  .lbl{background:rgba(20,26,33,.85);color:#fff;border:0;border-radius:4px;padding:2px 6px;font:600 12px system-ui;box-shadow:none}
+  .lbl::before{display:none}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="map"></div>
+  <aside>
+    <h1>Armar los lugares de la emergencia</h1>
+    <p>Vista satelital de Rodelillo. <b>Arrastren las marcas</b> hasta que tengan sentido: el fuego en una zona con árboles o pasto, la villa sobre casas y los cruces sobre calles. Arriba a la derecha pueden cambiar a la vista de calles.</p>
+    <div class="legend">
+      <div><span class="sw" style="background:#ff4d2e"></span>Fuego inicial (Quebrada El Peumo): <b>tiene que caer en bosque o pastizal</b></div>
+      <div><span class="sw" style="background:#ffd23f"></span>Calles y cruces: sobre una calle</div>
+      <div><span class="sw" style="background:#4da3ff"></span>Grifos: al borde de una calle</div>
+      <div><span class="sw" style="background:#ffffff;border:2px solid #ff4d2e"></span>Villa (círculo de 120 m): sobre casas</div>
+    </div>
+    <h1 style="margin-top:14px">Revisión automática</h1>
+    <div id="checks"></div>
+    <button id="copy">Copiar lugares.json</button>
+    <textarea id="out" readonly></textarea>
+    <p>Cuando esté listo: peguen el contenido en <code>data/lugares.json</code>.</p>
+  </aside>
+</div>
+<script>
+const P = {
+  quebrada_peumo: {nombre:"Quebrada El Peumo", tipo:"quebrada", c:"#ff4d2e", ll:[-33.0680,-71.5740]},
+  flanco_norte:   {nombre:"Flanco norte de la quebrada", tipo:"punto", c:"#ff8a3d", ll:[-33.0665,-71.5720]},
+  pasaje_5:       {nombre:"Pasaje 5", tipo:"calle", c:"#ffd23f", ll:[-33.0640,-71.5745]},
+  aromos_p5:      {nombre:"Los Aromos con Pasaje 5", tipo:"cruce", c:"#ffd23f", ll:[-33.0640,-71.5760]},
+  aromos_acacias: {nombre:"Los Aromos con Las Acacias", tipo:"cruce", c:"#ffd23f", ll:[-33.0625,-71.5775]},
+  acacias_p3:     {nombre:"Las Acacias con Pasaje 3", tipo:"cruce", c:"#ffd23f", ll:[-33.0632,-71.5795]},
+  camino_polvora: {nombre:"Camino La Pólvora", tipo:"calle", c:"#ffd23f", ll:[-33.0700,-71.5700]},
+  grifo_1:        {nombre:"Grifo Los Aromos", tipo:"grifo", c:"#4da3ff", ll:[-33.0645,-71.5765]},
+  grifo_2:        {nombre:"Grifo Las Acacias", tipo:"grifo", c:"#4da3ff", ll:[-33.0630,-71.5790]},
+  grifo_3:        {nombre:"Grifo Pasaje 3", tipo:"grifo", c:"#4da3ff", ll:[-33.0605,-71.5720]},
+  villa_alto_aromos: {nombre:"Villa Alto Los Aromos", tipo:"zona", c:"#ffffff", ll:[-33.0610,-71.5745]}
+};
+const map = L.map("map").setView([-33.0630,-71.5755], 16);
+const sat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {maxZoom:19, attribution:"Imagen © Esri"}).addTo(map);
+const calles = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:19, attribution:"© OpenStreetMap"});
+const etiquetas = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}", {maxZoom:19}).addTo(map);
+L.control.layers({"Satélite": sat, "Calles (OSM)": calles}, {"Nombres de calles": etiquetas}).addTo(map);
+
+const markers = {};
+let villaCircle;
+for (const [id, p] of Object.entries(P)) {
+  const m = L.marker(p.ll, {draggable:true, icon: L.divIcon({className:"", html:`<div style="width:16px;height:16px;border-radius:50%;background:${p.c};border:2px solid #141a21;box-shadow:0 0 0 2px ${p.c}55"></div>`, iconSize:[16,16], iconAnchor:[8,8]})}).addTo(map);
+  m.bindTooltip(id, {permanent:true, direction:"right", offset:[8,0], className:"lbl"});
+  m.on("drag", update);
+  markers[id] = m;
+}
+villaCircle = L.circle(P.villa_alto_aromos.ll, {radius:120, color:"#ff4d2e", weight:2, fillOpacity:.08}).addTo(map);
+
+const d = (a,b) => map.distance(markers[a].getLatLng(), markers[b].getLatLng());
+function update(){
+  villaCircle.setLatLng(markers.villa_alto_aromos.getLatLng());
+  const rules = [
+    ["pasaje_5 a 250–450 m del centro de la villa", d("pasaje_5","villa_alto_aromos"), v => v>=250 && v<=450],
+    ["Fuego inicial a más de 500 m del centro de la villa", d("quebrada_peumo","villa_alto_aromos"), v => v>500],
+    ["grifo_2 a menos de 100 m de acacias_p3", d("grifo_2","acacias_p3"), v => v<100],
+    ["grifo_1 y grifo_3 a más de 150 m de acacias_p3", Math.min(d("grifo_1","acacias_p3"), d("grifo_3","acacias_p3")), v => v>150],
+    ["aromos_p5 a menos de 150 m de pasaje_5", d("aromos_p5","pasaje_5"), v => v<150],
+  ];
+  document.getElementById("checks").innerHTML = rules.map(([t,v,f]) =>
+    `<div class="check"><span class="${f(v)?'ok':'warn'}">${f(v)?'✓':'!'}</span><span>${t}<br><small>${Math.round(v)} m</small></span></div>`).join("") +
+    `<div class="check"><span class="warn">👁</span><span>A ojo: ¿el fuego está sobre árboles o pastizal? ¿La villa está sobre casas?</span></div>`;
+  document.getElementById("out").value = JSON.stringify(build(), null, 2);
+}
+const r5 = x => Math.round(x*1e5)/1e5;
+function build(){
+  const ll = id => markers[id].getLatLng();
+  const lugares = [], grifos = [];
+  for (const [id,p] of Object.entries(P)) {
+    if (p.tipo === "zona") continue;
+    const o = {id, nombre:p.nombre, tipo:p.tipo, lat:r5(ll(id).lat), lon:r5(ll(id).lng), alias:[]};
+    if (p.tipo === "grifo") { delete o.tipo; delete o.alias; grifos.push(o); } else lugares.push(o);
+  }
+  const c = map.getCenter();
+  return {
+    centro:[r5(c.lat), r5(c.lng)], zoom: map.getZoom(),
+    lugares, grifos,
+    zonas_pobladas:[{id:"villa_alto_aromos", nombre:"Villa Alto Los Aromos", lat:r5(ll("villa_alto_aromos").lat), lon:r5(ll("villa_alto_aromos").lng), radio_m:120, habitantes_aprox:300, punto_encuentro:"Cancha Rodelillo"}],
+    unidades:[
+      {id:"151", nombre:"Unidad 151 (15ª Cía., Rodelillo)", tipo:"bomba", habla:"ciento cincuenta y uno", alias:["ciento cincuenta y uno","uno cinco uno"]},
+      {id:"141", nombre:"Unidad 141 (14ª Cía.)", tipo:"bomba", habla:"ciento cuarenta y uno", alias:["ciento cuarenta y uno"]},
+      {id:"61", nombre:"Unidad 61 (forestal)", tipo:"forestal", habla:"sesenta y uno", alias:["sesenta y uno","la forestal"]}
+    ]
+  };
+}
+document.getElementById("copy").onclick = async () => {
+  const t = document.getElementById("out");
+  try { await navigator.clipboard.writeText(t.value); document.getElementById("copy").textContent = "Copiado ✓"; }
+  catch { t.select(); document.execCommand("copy"); document.getElementById("copy").textContent = "Copiado ✓"; }
+  setTimeout(() => document.getElementById("copy").textContent = "Copiar lugares.json", 1500);
+};
+update();
+</script>
+</body>
+</html>

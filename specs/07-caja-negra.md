@@ -1,5 +1,5 @@
 # 07 · Caja negra
-**Dueña:** Compañera · **Bloque:** 4 (07:15) · **Dificultad:** baja. Casi todo ya existe, porque los eventos están guardados.
+**Dueña:** Christel · **Bloque:** 4 (07:15) · **Dificultad:** baja. Casi todo ya existe, porque los eventos están guardados.
 
 ## Objetivo
 Al terminar la emergencia, la operadora tiene la línea de tiempo completa (qué se dijo, qué entendió el agente, qué se decidió y quién lo decidió) para escribir el parte. Hoy eso sale de un cuaderno.
@@ -24,17 +24,17 @@ Estructura del Markdown:
 Generado por Canal 0 · 2026-12-06 · hora simulada 15:40–15:58
 
 ## Resumen
-- Unidades: B-3, B-5, F-1
-- Pedidos: 1 (1 atendido, 0 pendientes) · tiempo de respuesta del agua: 12 min
-- Alertas de silencio: 1 (B-3, 9 min)
+- Unidades: 151, 141, 61
+- Pedidos: 2 (1 atendido, 1 pendiente: Carabineros) · tiempo de respuesta del agua: 12 min
+- Alertas de silencio: 1 (151, 9 min)
 - Mensajes no entendidos: 1 (c04) · corregidos por la operadora: 0
 - Evacuación: Villa Alto Los Aromos · sugerida 15:51 · **aprobada por la operadora 15:52**
 
 ## Línea de tiempo
 | Hora | Fuente | De → Para | Mensaje | Confianza |
 |---|---|---|---|---|
-| 15:41 | radio | B-3 → Central | Central de B-3, diez dos, en el lugar… | 90% |
-| 15:41 | agente | Central → B-3 | B-3 de Central, recibido pedido de agua. Cambio. | — |
+| 15:41 | radio | 151 → Central | Ciento cincuenta y uno a Central. En el lugar… | 90% |
+| 15:41 | agente | Central → 151 | Central a 151, conforme, pedido de agua recibido. | — |
 | 15:52 | operadora | Central | Aprueba evacuación Villa Alto Los Aromos | — |
 
 *Las transcripciones las generó una máquina y pueden tener errores. Las decisiones de evacuación las tomó una persona.*

@@ -25,7 +25,7 @@ async def hablar(texto: str) -> str     # devuelve audio_url, p. ej. "/audio/out
 - **Elegir la voz** en la Voice Library de ElevenLabs: español latino, tono sereno de operadora. Probar 2 o 3 voces y guardar el id en `.env`.
 
 ## `voz/agente.py`
-Reglas deterministas con plantillas: son rápidas, predecibles y no fallan en la demo. Todas las frases terminan en "Cambio."
+Reglas deterministas con plantillas: son rápidas, predecibles y no fallan en la demo. Formato de llamada de Valparaíso: **"Central a `{u}`"**, sin "cambio" (ver `plan/INVESTIGACION_RADIO.md`). En el **texto para el TTS**, `{u}` se reemplaza por el campo `habla` de la unidad ("ciento cincuenta y uno"); en pantalla se muestra el id ("151").
 
 ```python
 async def reaccionar_evento(ev, estado) -> list[dict]
@@ -36,14 +36,14 @@ Cada mensaje: `{"texto", "para", "motivo", "audio_url"}`.
 
 | Situación | Condición | Frase |
 |---|---|---|
-| **Repita** | evento de radio con `confianza < 0.6` | emisor conocido: "`{u}` de Central, no se entiende, repita ubicación. Cambio."  · sin emisor: "Unidad que llama a Central, repita identificación. Cambio." |
-| **Grifo más cercano** | `tipo == "pregunta"` y el texto contiene "grifo" | "`{u}` de Central, grifo más cercano en `{nombre_grifo}`, a `{d}` metros de su posición. Cambio." Usar `lugar_id` del evento o la última posición de la unidad, y `geo.distancia_m` contra `lugares["grifos"]`. Redondear a 10 m. |
-| **Dónde está X** | pregunta con un id de unidad en el texto | "`{X}` reportó por última vez en `{lugar}` hace `{n}` minutos. Cambio." |
-| **Pedidos** | pregunta con "pedido" o "pendiente" | "Pedidos pendientes: `{lista}`. Cambio." |
-| **Otra pregunta** | cualquier otra | "`{u}` de Central, recibido, consulta en curso. Cambio." (la operadora responde). Opcional, si sobra tiempo: responder con el LLM usando el estado como contexto. |
-| **Acuse de pedido** | `ev.pedido.estado == "pendiente"` | "`{u}` de Central, recibido pedido de `{recurso}`. Cambio." (corto, para que se note que el agente escucha) |
-| **Silencio** | alerta `tipo == "silencio"` | "`{u}` de Central, confirmen posición y situación. Cambio." |
-| **Evacuación** | decisión `aprobada` | "Central a todas las unidades: se emite alerta de evacuación para `{zona}`. Punto de encuentro: `{punto}`. Cambio." |
+| **Repita** | evento de radio con `confianza < 0.6` | emisor conocido: "Central a `{u}`, mensaje entrecortado. Repita lentamente su ubicación." · sin emisor: "Central a unidad que llama, mensaje entrecortado. Repita identificación." |
+| **Grifo más cercano** | `tipo == "pregunta"` y el texto contiene "grifo" | "Central a `{u}`, conforme. Grifo más cercano en `{nombre_grifo}`, `{d}` metros al `{rumbo}` de su posición." Usar `lugar_id` del evento o la última posición de la unidad, y `geo.distancia_m` contra `lugares["grifos"]`. Redondear a 10 m. `rumbo` = norte, sur, oriente o poniente según la diferencia mayor de lat/lon. |
+| **Dónde está X** | pregunta con un id de unidad en el texto | "Central a `{u}`. La `{X}` reportó por última vez en `{lugar}` hace `{n}` minutos." |
+| **Pedidos** | pregunta con "pedido" o "pendiente" | "Central a `{u}`. Pedidos pendientes: `{lista}`." |
+| **Otra pregunta** | cualquier otra | "Central a `{u}`, conforme, consulta en curso." (la operadora responde). Opcional, si sobra tiempo: responder con el LLM usando el estado como contexto. |
+| **Acuse de pedido** | `ev.pedido.estado == "pendiente"` | "Central a `{u}`, conforme, pedido de `{recurso}` recibido." (corto, para que se note que el agente escucha) |
+| **Silencio** | alerta `tipo == "silencio"` | "Central a `{u}`… Central a `{u}`. Sin reporte hace `{n}` minutos. Indique ubicación y estado de su personal." |
+| **Evacuación** | decisión `aprobada` | "Central a todas las unidades. Se emite alerta de evacuación para `{zona}`. Punto de encuentro: `{punto}`." |
 
 - Si un evento dispara más de una regla, se aplica **solo una** con esta prioridad: repita > pregunta > acuse.
 - Los eventos con `fuente: "agente"` u `"operadora"` **nunca** disparan respuestas (así se evitan loops).
@@ -69,13 +69,13 @@ bus.on("decision", lambda s: _emitir_mensajes_desde_decision(s))
 **Ritmo:** esperar ~1,5 s antes de que el agente responda (`asyncio.sleep`), para que no se pise con el final del clip que se está escuchando en el navegador.
 
 ## Pre-generar la demo
-`python -m voz.pregenerar` llama a `hablar()` con todas las frases que el guion va a disparar (grifo de c03, silencio de B-3, repita de c04, evacuación). Correrlo antes de presentar: con la caché, la demo funciona aunque ElevenLabs esté lento.
+`python -m voz.pregenerar` llama a `hablar()` con todas las frases que el guion va a disparar (grifo de c03, silencio de 151, repita de c04, evacuación). Correrlo antes de presentar: con la caché, la demo funciona aunque ElevenLabs esté lento.
 
 ## Criterios de aceptación
-1. `python -c "import asyncio; from voz.tts import hablar; print(asyncio.run(hablar('B-3 de Central, confirmen posición. Cambio.')))"` genera un wav que **suena a radio**.
+1. `python -c "import asyncio; from voz.tts import hablar; print(asyncio.run(hablar('Central a ciento cincuenta y uno. Sin reporte hace nueve minutos. Indique ubicación y estado de su personal.')))"` genera un wav que **suena a radio**.
 2. En la demo, c03 → en < 3 s se escucha la respuesta del grifo correcto.
-3. Tecla S → en < 3 s se escucha "B-3 de Central, confirmen posición".
-4. c04 → "B-3 de Central, no se entiende, repita ubicación".
+3. Tecla S → en < 3 s se escucha "Central a ciento cincuenta y uno… Sin reporte hace nueve minutos".
+4. c04 → "Central a ciento cincuenta y uno, mensaje entrecortado. Repita lentamente su ubicación".
 5. Aprobar la evacuación → se escucha el anuncio.
 6. Ningún mensaje del agente dispara otro mensaje del agente.
 

@@ -22,7 +22,7 @@ data/vocabulario.json
 ```
 
 ## Grabación de clips (sin ffmpeg)
-1. Grabar con el celular (Notas de Voz). Voz clara, acento natural, frases cortas, decir "Cambio" al final. Una voz distinta por unidad si se puede.
+1. Grabar con el celular (Notas de Voz). Voz clara, acento natural, frases cortas, formato "<unidad> a Central" (ver `plan/INVESTIGACION_RADIO.md`). Una voz distinta por unidad si se puede.
 2. Pasar los archivos a `audio/crudo/c01.m4a`, `c02.m4a`…
 3. `python scripts/preparar_clips.py` hace por cada archivo:
    - `afconvert -f WAVE -d LEI16@16000 -c 1 audio/crudo/c01.m4a /tmp/c01.wav` (`afconvert` viene con macOS)
@@ -52,14 +52,14 @@ async def transcribir(ruta_wav: str) -> dict   # {"texto": str, "confianza_stt":
 ## `data/vocabulario.json`
 ```json
 {
-  "keyterms": ["Central", "B-3", "B-5", "F-1", "Bomba 3", "Bomba 5", "Forestal 1", "Cambio",
+  "keyterms": ["Central", "ciento cincuenta y uno", "ciento cuarenta y uno", "sesenta y uno", "conforme", "solicito", "cabeza", "flanco", "eucaliptos", "brigadistas", "CONAF", "Carabineros",
                "diez dos", "Los Aromos", "Las Acacias", "Pasaje 5", "Pasaje 3", "Quebrada El Peumo",
                "Camino La Pólvora", "Rodelillo", "grifo", "flanco norte", "nos replegamos"],
   "claves": {
     "10-0": "llamado estructural", "10-1": "llamado vehicular", "10-2": "incendio de pastizal o forestal",
-    "10-3": "rescate", "6-2": "indique dirección exacta"
+    "10-3": "rescate", "0-3": "repita lentamente", "6-5": "grifos cercanos", "6-7": "situación controlada", "7-9": "evacuar residentes"
   },
-  "nota_claves": "Lista parcial no oficial; cada Cuerpo puede usar las suyas. En el guion solo usamos 10-2."
+  "nota_claves": "Claves configurables: cada Cuerpo carga las suyas. La demo usa lenguaje claro."
 }
 ```
 Las unidades y los lugares **no se duplican aquí**: se leen de `data/lugares.json`.
@@ -82,7 +82,7 @@ async def extraer_evento(texto: str, contexto: dict) -> dict   # devuelve el JSO
 ```python
 def normalizar(crudo: dict, texto: str, confianza_stt: float, lugares: dict) -> dict
 ```
-- `emisor`: si no es un id válido, buscar con `rapidfuzz.process.extractOne` contra ids + alias de las unidades (umbral 75). Si no hay match, `null`.
+- `emisor`: si no es un id válido, buscar con `rapidfuzz.process.extractOne` contra ids + `habla` + alias de las unidades (umbral 75). Ojo: Scribe puede escribir "151", "ciento cincuenta y uno" o "150 y 1"; probar los tres. Si no hay match, `null`.
 - `lugar_id`: igual contra nombre + alias de lugares (umbral 70). Si el LLM devolvió un id inválido, se intenta con el texto de `lugar`.
 - `fuego.lugar_id`, `fuego.hacia` y `personas.lugar_id`: la misma corrección. También valen ids de zonas pobladas.
 - `tipo` fuera de la lista → `otro`.
@@ -116,6 +116,7 @@ Si el LLM o el STT fallan, devolver un evento `tipo: "otro"` con `confianza: 0`,
   - Paso `saltar`: llama a `reloj.saltar(minutos)` y responde `{"accion": "saltar"}`.
   - Paso `aprobar`: responde `{"accion": "aprobar"}` (lo hace la operadora en la UI; el puntero solo avanza).
 - `POST /api/demo/reiniciar`: puntero a 0.
+- **Demo corta (mesa, ~90 s) y demo larga (final, ~3 min):** con `DEMO_MODO=corta` en `.env`, `/api/demo/siguiente` salta los pasos que no tengan `"corta": true` en `guion.json`. La corta es: c01 → c03 → saltar → c05 → aprobar.
 
 ## Criterios de aceptación
 1. `python -m voz.probar audio/clips/c01.wav` imprime la transcripción, el JSON del evento y el tiempo de cada etapa.
@@ -133,7 +134,7 @@ Si el LLM o el STT fallan, devolver un evento `tipo: "otro"` con `confianza: 0`,
 | 3 | 1–2 | `data/vocabulario.json` + `voz/llm.py` + `voz/prompts/extraer.md` | "Implementa voz/llm.py y el prompt según specs/01. Prueba con el texto_esperado de c01 y c05." |
 | 4 | 2 (03:00) | `voz/normalizar.py` + `voz/pipeline.py` + `probar.py` completo | "Implementa normalizar y pipeline según specs/01 y extiende voz/probar.py." |
 | 5 | 2 | `voz/evaluar.py`; ajustar el prompt hasta cumplir la meta | "Implementa voz/evaluar.py según el criterio 2 y córrelo." |
-| 6 | 2 (04:00) | `voz/api.py` y conectarlo a `server.py` (coordinar con la compañera) | "Implementa voz/api.py según specs/01 y specs/00 §5. Móntalo en server.py con app.include_router." |
+| 6 | 2 (04:00) | `voz/api.py` y conectarlo a `server.py` (coordinar con Christel) | "Implementa voz/api.py según specs/01 y specs/00 §5. Móntalo en server.py con app.include_router." |
 
 ## Fuera de alcance
 Streaming, diarización, detección automática de idioma, micrófono en vivo.

@@ -1,5 +1,5 @@
 # 02 · Estado de la emergencia + servidor
-**Dueña:** Compañera · **Bloques:** 1 y 2 · **Dificultad:** media, pero muy predecible. Es Python puro con tests: si el test pasa, está bien.
+**Dueña:** Christel · **Bloques:** 1 y 2 · **Dificultad:** media, pero muy predecible. Es Python puro con tests: si el test pasa, está bien.
 
 ## Objetivo
 Guardar eventos en SQLite, calcular el estado de la emergencia a partir de ellos y servirlo por HTTP y WebSocket al mapa.
@@ -101,12 +101,12 @@ Implementa las funciones del contrato §6:
 `tests/conftest.py` define un `lugares` de prueba con **todos los ids obligatorios** del contrato §3 y coordenadas inventadas pero coherentes: `pasaje_5` a ~350 m del centro de `villa_alto_aromos` (radio 120 m), `quebrada_peumo` a ~600 m, `grifo_2` a ~60 m de `acacias_p3` y los otros grifos a más de 300 m.
 
 `tests/test_motor.py`, con los 7 eventos de `data/eventos_ejemplo.json`:
-- Después del evento 1: B-3 `en_lugar` en `aromos_p5`, 1 foco en `quebrada_peumo` hacia `pasaje_5`, 1 pedido de agua pendiente.
-- Después del evento 2: F-1 `en_ruta`.
-- Con `ahora = 15:50:00` y los eventos 1–3: B-3 `min_sin_reporte == 9.0`, B-5 `== 7.0`.
-- Después del evento 5: el foco en `pasaje_5` hacia `villa_alto_aromos`, intensidad `alto`; 1 persona en riesgo; B-3 en `aromos_acacias`.
-- Después del evento 7: el pedido de agua `atendido`; F-1 `en_lugar` en `flanco_norte`.
-- El evento 4 (emisor B-3, sin lugar) actualiza `ultimo_reporte` de B-3 pero no su posición.
+- Después del evento 1: 151 `en_lugar` en `aromos_p5`, 1 foco en `quebrada_peumo` hacia `pasaje_5`, 1 pedido de agua pendiente.
+- Después del evento 2: 61 `en_ruta`.
+- Con `ahora = 15:50:00` y los eventos 1–3: 151 `min_sin_reporte == 9.0`, 141 `== 7.0`.
+- Después del evento 5: el foco en `pasaje_5` hacia `villa_alto_aromos`, intensidad `alto`; 1 persona en riesgo; 151 en `aromos_acacias`.
+- Después del evento 7: el pedido de agua `atendido`; 61 `en_lugar` en `flanco_norte`.
+- El evento 4 (emisor 151, sin lugar) actualiza `ultimo_reporte` de 151 pero no su posición.
 - Un evento con `emisor: null` no rompe nada.
 
 `tests/test_servicio.py` (con una base temporal, usando `tmp_path` y monkeypatch de la ruta):
