@@ -119,8 +119,8 @@ Tests: `pytest tests` (sin red).
   pedidos en rojo ya no se duplican en Atención; aprobar/descartar valida la sugerencia (404 si no existe, 409 si ya se decidió);
   `bus.broadcast` en paralelo con límite de 2 s; los eventos se normalizan al guardar; una evacuación descartada reaparece si el fuego se acerca 100 m o más
   (`EVAC_REAPARECE_M`; la decisión guarda `distancia_m`); la regla de "no se entendió" mira todos los eventos, no solo los últimos 30.
-- ⏳ **Falta:** `web/caja-negra.html` (spec 07 tarea 2; `web/style.css` no existe, usar estilos propios o los de `index.html`) y el link "Caja negra" en el encabezado de la consola. Mientras tanto `/caja-negra` muestra un aviso.
-- ⏭️ Siguiente: prueba de punta a punta con Cony, ensayar la demo 3 veces, video de respaldo y publicación en redes. Tests: `pytest tests` (126 pasan).
+- ✅ Spec 07, tarea 2: `web/caja-negra.html` (línea de tiempo con colores por fuente, ▶ de audio, "corregido por la operadora", descarga del parte y links de ida y vuelta con la consola). Los estilos compartidos están en `web/style.css`.
+- ⏭️ Siguiente (la parte de Christel está completa): prueba de punta a punta con Cony, ensayar la demo 3 veces, video de respaldo y publicación en redes. Tests: `pytest tests` (126 pasan).
 
 ## Guion de demo
 1. Radio con estática: "Ciento cincuenta y uno a Central. En el lugar, fuego avanzando hacia pasaje 5, solicito apoyo de agua." → aparecen el carro, el foco y el pedido.

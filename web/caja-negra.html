@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Canal 0 · Caja negra</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/web/style.css">
+<style>
+  body { overflow-y: auto; height: auto; }
+  header a { font-size: 15px; color: #4fc3f7; text-decoration: none; }
+  header .descarga { margin-left: auto; background: #2c3644; color: #fff; padding: 6px 14px; border-radius: 5px; font-weight: 600; }
+  header .descarga:hover { background: #3a4452; }
+  main { max-width: 900px; margin: 0 auto; padding: 8px 16px 40px; }
+  #resumen { color: #8a94a3; font-size: 14px; margin: 4px 0 12px; }
+  .fila { display: flex; gap: 14px; align-items: flex-start; }
+  .hora { width: 54px; flex: none; text-align: right; padding-top: 14px; font-variant-numeric: tabular-nums; color: #8a94a3; font-size: 15px; }
+  .fila .msg { flex: 1; margin: 6px 0; border-left: 4px solid #3a4452; }
+  .fila .msg.agente { border-left-color: #4fc3f7; }
+  .fila .msg.operadora { background: #14361d; border-left-color: #66bb6a; font-weight: 600; }
+  .fila .msg .motivo { color: #8a94a3; font-size: 13px; font-weight: 400; margin-top: 3px; }
+  .aviso { color: #6b7380; font-size: 13px; margin-top: 18px; }
+</style>
+</head>
+<body>
+<header>
+  <a href="/">← Volver a la consola</a>
+  <span>Caja negra</span>
+  <a class="descarga" href="/api/parte.md" download="parte.md">Descargar parte (.md)</a>
+</header>
+<main>
+  <div id="resumen"></div>
+  <div id="linea"></div>
+  <p class="aviso">Las transcripciones las generó una máquina y pueden tener errores. Las decisiones de evacuación las tomó una persona.</p>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const hhmm = (t) => (t || "").slice(11, 16);
+let nombres = {};
+let ultimaFirma = "";
+let audio = null;
+
+function pildora(c) {
+  const cls = c >= 0.8 ? "verde" : c >= 0.6 ? "ambar" : "rojo";
+  return `<span class="pill ${cls}">${Math.round(c * 100)}%</span>`;
+}
+
+function textoDe(e) {
+  if (e.tipo === "decision" && e.decision) {
+    const sug = String(e.decision.sugerencia_id || "");
+    const zona = sug.startsWith("evac_") ? "evacuación " + (nombres[sug.slice(5)] || sug.slice(5)) : sug;
+    return `${e.decision.accion === "aprobar" ? "Aprueba" : "Descarta"} ${zona}`;
+  }
+  return e.texto_original || e.detalle || "(sin texto)";
+}
+
+function tarjeta(e) {
+  const fuente = e.fuente === "agente" ? "agente" : e.fuente === "operadora" ? "operadora" : "radio";
+  const quien = fuente === "agente" ? "CENTRAL · agente 🤖" : fuente === "operadora" ? "OPERADORA" : esc(e.emisor || "¿?");
+  const para = e.receptor && fuente !== "operadora" ? ` → ${esc(e.receptor)}` : "";
+  const lugar = e.lugar_id ? nombres[e.lugar_id] || e.lugar_id : null;
+  return (
+    `<div class="fila"><div class="hora">${esc(hhmm(e.t))}</div>` +
+    `<div class="msg ${fuente === "radio" ? "" : fuente}"><div class="cab"><b>${quien}${para}</b>` +
+    (e.audio_url ? `<button class="play" data-audio="${esc(e.audio_url)}">▶</button>` : "") +
+    (fuente === "radio" && e.confianza != null ? pildora(e.confianza) : "") +
+    (e.corregido ? `<span class="corr">corregido por la operadora</span>` : "") +
+    `</div>${esc(textoDe(e))}` +
+    (lugar ? `<div class="motivo">📍 ${esc(lugar)}</div>` : "") +
+    (fuente === "agente" && e.detalle ? `<div class="motivo">${esc(e.detalle)}</div>` : "") +
+    `</div></div>`
+  );
+}
+
+async function cargar() {
+  try {
+    const evs = await (await fetch("/api/linea_de_tiempo")).json();
+    const firma = JSON.stringify(evs);
+    if (firma === ultimaFirma) return; // sin cambios: no reconstruir (se perdería el scroll)
+    ultimaFirma = firma;
+    evs.sort((a, b) => (a.t || "").localeCompare(b.t || ""));
+    $("resumen").textContent = evs.length
+      ? `${evs.length} eventos · ${hhmm(evs[0].t)}–${hhmm(evs[evs.length - 1].t)} (hora simulada)`
+      : "";
+    $("linea").innerHTML = evs.map(tarjeta).join("") || '<div class="vacio">Todavía no hay eventos registrados.</div>';
+  } catch (e) {
+    $("resumen").textContent = "No se pudo leer la línea de tiempo: " + e.message;
+  }
+}
+
+$("linea").addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-audio]");
+  if (!b) return;
+  if (audio) audio.pause();
+  audio = new Audio(b.dataset.audio);
+  audio.play().catch(() => {});
+});
+
+async function iniciar() {
+  try {
+    const l = await (await fetch("/data/lugares.json")).json();
+    for (const k of ["lugares", "grifos", "zonas_pobladas"]) for (const p of l[k] || []) nombres[p.id] = p.nombre;
+  } catch (e) {
+    console.warn("sin nombres de lugares:", e);
+  }
+  await cargar();
+  setInterval(cargar, 3000);
+}
+iniciar();
+</script>
+</body>
+</html>
