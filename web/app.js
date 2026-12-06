@@ -494,7 +494,7 @@ document.addEventListener("keydown", async (e) => {
       else toast("No hay evacuación pendiente por aprobar");
     }
   } else if (e.key === "s" || e.key === "S") {
-    await post("/api/reloj/saltar", { minutos: 6 });
+    await post("/api/reloj/saltar", { minutos: 9 });
   }
 });
 
