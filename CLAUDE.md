@@ -92,12 +92,20 @@ Dormir por turnos ~1 h cerca de las 06:00.
 - ✅ `voz/normalizar.py` (fuzzy con `token_sort_ratio`; `WRatio` daba falsos positivos) y `voz/pipeline.py` (nunca lanza excepciones).
 - ✅ `python -m voz.probar <wav>` y `python -m voz.evaluar [--comparar]`. Resultado con voces reales: Mistral 6/6 emisor+lugar, 5/6 tipo, 1.2 s; Velum 5/6 y 6/6, 2.0 s; c04 con confianza 0.10. **Mistral queda de principal.**
 - ⏳ Falta probar `PLAN_B_TEXTO=1`.
-- ⏭️ Siguiente: tarea 6 (`voz/api.py` + `include_router` en `server.py`, coordinar con Christel) y luego spec 05 (TTS + agente).
+
+**Bloque 3 (spec 05) y tarea 6 de spec 01** (código escrito, probado solo con servicio falso):
+- ✅ `voz/tts.py`: `hablar(texto)` → ElevenLabs `pcm_16000` + filtro radio + pitido final, caché por `sha1(texto)[:10].wav` en `audio/out/`. Devuelve `None` si falla. Voz elegida en `.env` (`ELEVENLABS_VOICE_ID`). `python -m voz.voces` lista voces y genera muestras.
+- ✅ `voz/agente.py`: reglas con plantillas (repita, grifo, pedidos, dónde está X, acuse, silencio, evacuación). Pantalla dice "Central a 151", el TTS "ciento cincuenta y uno". Solo `fuente: "radio"` dispara respuestas. Tiene su propio haversine (no usa `estado/geo.py`). Asume que la sugerencia aprobada trae `estado: "aprobada"` (confirmar con Christel).
+- ✅ `voz/api.py`: `/api/clip`, `/api/texto`, `/api/demo/siguiente|reiniciar` + handlers del bus (`alerta_nueva`, `decision`). Pausa de 1,5 s antes de que el agente responda. Si no existe `estado/servicio.py`, las rutas devuelven error en vez de caerse.
+- ✅ `voz/pregenerar.py`: `python -m voz.pregenerar` deja en caché todas las frases de la demo (correrlo antes de presentar).
+- ⏳ **Bloqueado por Christel:** `estado/servicio.py`, `motor.py`, `db.py`, `geo.py` y las rutas de B en `server.py` (spec 02 tareas 3–5) no están en el repo. Al subirlas: `git pull`, `python server.py`, `POST /api/demo/siguiente` y verificar el checkpoint de las 05:00. Confirmar con ella: `registrar_evento` devuelve el evento con `id`, `estado_actual()` es síncrono, estado `"aprobada"`.
+- ⏭️ Siguiente: probar de punta a punta con el mapa, ensayar criterios de aceptación de spec 05, luego MCP (spec 06).
 
 Tests: `pytest tests` (sin red).
 
 ### Persona B (Christel) · mapa y estado
 - Spec 02 tarea 1: `bus.py`, `estado/config.py`, `estado/reloj.py`, `server.py` mínimo.
+- Spec 03 tareas 1–5: mapa, paneles, corrección de eventos y tarjeta de evacuación (`web/index.html`, `web/app.js`).
 
 ## Guion de demo
 1. Radio con estática: "Ciento cincuenta y uno a Central. En el lugar, fuego avanzando hacia pasaje 5, solicito apoyo de agua." → aparecen el carro, el foco y el pedido.
