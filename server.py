@@ -14,7 +14,8 @@ from estado import config, reloj
 app = FastAPI(title="Canal 0")
 
 app.mount("/web", StaticFiles(directory=config.WEB_DIR, check_dir=False), name="web")
-app.mount("/audio", StaticFiles(directory=config.AUDIO_DIR, check_dir=False), name="audio")
+app.mount("/data", StaticFiles(directory=config.DATA_DIR, check_dir=False), name="data")
+app.mount("/audio",StaticFiles(directory=config.AUDIO_DIR, check_dir=False), name="audio")
 
 
 def estado_vacio() -> dict:

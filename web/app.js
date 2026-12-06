@@ -1,0 +1,455 @@
+// Canal 0 · mapa (spec 03, tarea 1): mapa base + modo editor (?editar=1)
+const EDITAR = new URLSearchParams(location.search).get("editar") === "1";
+const CENTRO_DEFECTO = [-33.054, -71.583];
+const ZOOM_DEFECTO = 16;
+
+let map;
+let lugaresData = null;
+const zonasCirculos = {};
+const lugaresPorId = {};
+const DEMO = new URLSearchParams(location.search).get("demo") === "1";
+
+async function cargarLugares() {
+  try {
+    const r = await fetch("/data/lugares.json");
+    if (!r.ok) throw new Error(r.status);
+    return await r.json();
+  } catch (e) {
+    console.warn("No se pudo cargar /data/lugares.json, uso centro por defecto:", e);
+    return null;
+  }
+}
+
+function crearMapa(datos) {
+  const centro = datos?.centro || CENTRO_DEFECTO;
+  const zoom = datos?.zoom || ZOOM_DEFECTO;
+  map = L.map("mapa").setView(centro, zoom);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: "© OpenStreetMap",
+  }).addTo(map);
+}
+
+// Capas fijas: zonas pobladas y grifos
+function dibujarCapasFijas(datos) {
+  if (!datos) return;
+  for (const z of datos.zonas_pobladas || []) {
+    zonasCirculos[z.id] = L.circle([z.lat, z.lon], { radius: z.radio_m, color: "#666", weight: 2, fillColor: "#888", fillOpacity: 0.15 })
+      .bindTooltip(z.nombre).addTo(map);
+  }
+  for (const g of datos.grifos || []) {
+    L.circleMarker([g.lat, g.lon], { radius: 5, color: "#1565c0", fillColor: "#2196f3", fillOpacity: 1, weight: 1 })
+      .bindTooltip(g.nombre).addTo(map);
+  }
+}
+
+// ---------- Modo editor ----------
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function dibujarLugaresEditor(datos) {
+  if (!datos) return;
+  const puntos = [
+    ...(datos.lugares || []),
+    ...(datos.grifos || []),
+    ...(datos.zonas_pobladas || []),
+  ];
+  for (const p of puntos) {
+    L.circleMarker([p.lat, p.lon], { radius: 6, color: "#b71c1c", fillColor: "#ff5252", fillOpacity: 0.9, weight: 1 })
+      .bindTooltip(p.id, { permanent: true, direction: "right", className: "etiqueta-lugar" })
+      .addTo(map);
+  }
+}
+
+function activarEditor() {
+  document.getElementById("modo-editor").hidden = false;
+  map.on("click", (e) => {
+    const lat = +e.latlng.lat.toFixed(5);
+    const lon = +e.latlng.lng.toFixed(5);
+    const cont = document.createElement("div");
+    cont.className = "popup-editor";
+    cont.innerHTML =
+      `<b>${lat}, ${lon}</b><br>` +
+      `<input class="f-id" placeholder="id (ej. aromos_p5)"><br>` +
+      `<input class="f-nombre" placeholder="nombre"><br>` +
+      `<button class="f-copiar">Copiar JSON</button> <span class="f-msg"></span>`;
+    cont.querySelector(".f-copiar").addEventListener("click", async () => {
+      const id = cont.querySelector(".f-id").value.trim();
+      const nombre = cont.querySelector(".f-nombre").value.trim();
+      const json = JSON.stringify({ id, nombre, lat, lon });
+      const msg = cont.querySelector(".f-msg");
+      try {
+        await navigator.clipboard.writeText(json);
+        msg.textContent = "¡Copiado!";
+      } catch {
+        msg.textContent = "No se pudo copiar";
+        window.prompt("Copia el JSON:", json);
+      }
+    });
+    L.popup().setLatLng(e.latlng).setContent(cont).openOn(map);
+  });
+}
+
+// ---------- Render del estado (capas dinámicas) ----------
+const COLOR_UNIDAD = { roja: "#e53935", amarilla: "#f9a825", normal: "#0d1b3d" };
+const RADIO_FOCO = { bajo: 40, medio: 70, alto: 110 };
+let capaUnidades, capaFocos, capaPersonas;
+let ultimoEstado = null;
+let firmaAnterior = null; // para saber qué es nuevo y si hay que mover el mapa
+
+function posDe(obj) {
+  if (obj.lat != null && obj.lon != null) return [obj.lat, obj.lon];
+  const l = lugaresPorId[obj.lugar_id];
+  return l ? [l.lat, l.lon] : null;
+}
+
+function dibujarUnidades(est) {
+  capaUnidades.clearLayers();
+  for (const u of est.unidades || []) {
+    const pos = posDe(u);
+    if (!pos) continue;
+    const color = COLOR_UNIDAD[u.alerta] || COLOR_UNIDAD.normal;
+    L.circleMarker(pos, {
+      radius: 11,
+      color,
+      weight: 3,
+      dashArray: u.estado === "en_ruta" ? "4 4" : null,
+      fillColor: color,
+      fillOpacity: 0.85,
+      className: u.alerta === "roja" ? "unidad-roja" : "",
+    })
+      .bindTooltip(esc(u.id), { permanent: true, direction: "right", offset: [10, 0], className: "etiqueta-unidad" })
+      .addTo(capaUnidades);
+  }
+}
+
+function dibujarFocos(est) {
+  capaFocos.clearLayers();
+  for (const f of est.focos || []) {
+    const pos = posDe(f);
+    if (!pos) continue;
+    L.circle(pos, {
+      radius: RADIO_FOCO[f.intensidad] || RADIO_FOCO.medio,
+      color: "#d84315",
+      weight: 2,
+      fillColor: "#ff6d00",
+      fillOpacity: 0.5,
+      className: "foco",
+    })
+      .bindTooltip("Foco de fuego (" + esc(f.intensidad || "?") + ")")
+      .addTo(capaFocos);
+    if (f.hacia_lat != null && f.hacia_lon != null) {
+      const fin = [f.hacia_lat, f.hacia_lon];
+      L.polyline([pos, fin], { color: "#d84315", weight: 3, dashArray: "8 8" }).addTo(capaFocos);
+      // punta de flecha calculada en píxeles (se redibuja al hacer zoom)
+      const p1 = map.latLngToLayerPoint(pos);
+      const p2 = map.latLngToLayerPoint(fin);
+      const ang = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+      const lado = (d) =>
+        map.layerPointToLatLng(L.point(p2.x - 16 * Math.cos(ang + d), p2.y - 16 * Math.sin(ang + d)));
+      L.polyline([lado(0.45), fin, lado(-0.45)], { color: "#d84315", weight: 3 }).addTo(capaFocos);
+    }
+  }
+}
+
+function dibujarPersonas(est) {
+  capaPersonas.clearLayers();
+  for (const p of est.personas || []) {
+    const pos = posDe(p);
+    if (!pos) continue;
+    L.marker(pos, {
+      icon: L.divIcon({ className: "", html: '<div class="icono-personas">⚠️</div>', iconSize: [26, 26], iconAnchor: [13, 13] }),
+    })
+      .bindTooltip(esc(p.detalle || "Personas en riesgo"))
+      .addTo(capaPersonas);
+  }
+}
+
+function actualizarZonas(est) {
+  const enRiesgo = new Set(
+    (est.sugerencias || [])
+      .filter((s) => s.tipo === "evacuacion" && s.estado !== "descartada")
+      .map((s) => s.zona_id)
+  );
+  for (const [id, c] of Object.entries(zonasCirculos)) {
+    if (enRiesgo.has(id)) c.setStyle({ color: "#e53935", fillColor: "#e53935", fillOpacity: 0.3 });
+    else c.setStyle({ color: "#666", fillColor: "#888", fillOpacity: 0.15 });
+  }
+}
+
+// Mueve el mapa solo si algo nuevo queda fuera de la vista
+function seguirNovedades(est) {
+  const firma = {};
+  for (const u of est.unidades || []) firma["u" + u.id] = posDe(u);
+  for (const f of est.focos || []) firma["f" + f.id] = posDe(f);
+  if (firmaAnterior) {
+    const fuera = [];
+    for (const [k, pos] of Object.entries(firma)) {
+      const antes = firmaAnterior[k];
+      const cambio = !antes || !pos || antes[0] !== pos[0] || antes[1] !== pos[1];
+      if (cambio && pos && !map.getBounds().contains(pos)) fuera.push(pos);
+    }
+    if (fuera.length) map.flyTo(fuera[fuera.length - 1], map.getZoom());
+  }
+  firmaAnterior = firma;
+}
+
+function renderEstado(est) {
+  ultimoEstado = est;
+  dibujarUnidades(est);
+  dibujarFocos(est);
+  dibujarPersonas(est);
+  actualizarZonas(est);
+  seguirNovedades(est);
+  renderAtencion(est);
+  renderRadio(est);
+  if (est.reloj) document.getElementById("reloj").textContent = est.reloj.slice(11, 16);
+}
+
+// ---------- Conexión ----------
+function marcarConexion(ok) {
+  const c = document.getElementById("conexion");
+  c.className = ok ? "ok" : "caido";
+  c.textContent = ok ? "● EN VIVO" : "Reconectando…";
+}
+
+function conectarWS() {
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  const ws = new WebSocket(`${proto}://${location.host}/ws`);
+  ws.onopen = () => marcarConexion(true);
+  ws.onmessage = (m) => {
+    const msg = JSON.parse(m.data);
+    if (msg.tipo === "estado") renderEstado(msg.estado);
+    else if (msg.tipo === "procesando") marcarProcesando(msg.clip_id);
+    else if (msg.tipo === "transcripcion") quitarProcesando(msg.clip_id);
+    else if (msg.tipo === "radio") encolarAudio(msg.audio_url);
+    else if (msg.tipo === "error") {
+      toast(msg.mensaje || "Error");
+      procesando = [];
+      refrescarRadio();
+    }
+  };
+  ws.onclose = () => {
+    marcarConexion(false);
+    setTimeout(conectarWS, 2000);
+  };
+  ws.onerror = () => ws.close();
+}
+
+// Estado de ejemplo (contrato §2) para ver el mapa sin motor: /?demo=1
+function estadoDemo() {
+  const l = (id) => lugaresPorId[id] || { lat: 0, lon: 0 };
+  const con = (id) => ({ lugar_id: id, lat: l(id).lat, lon: l(id).lon });
+  return {
+    reloj: "2026-12-06T15:52:00",
+    unidades: [
+      { id: "151", estado: "en_lugar", alerta: "roja", ...con("aromos_p5") },
+      { id: "141", estado: "en_lugar", alerta: null, ...con("acacias_p3") },
+      { id: "61", estado: "en_ruta", alerta: "amarilla", ...con("camino_polvora") },
+    ],
+    focos: [
+      {
+        id: "foco_1", intensidad: "alto", ...con("pasaje_5"),
+        hacia: "villa_alto_aromos", hacia_lat: l("villa_alto_aromos").lat, hacia_lon: l("villa_alto_aromos").lon,
+      },
+    ],
+    personas: [{ id: "per_1", detalle: "vecinos en las casas de arriba", ...con("villa_alto_aromos") }],
+    sugerencias: [{ id: "evac_villa_alto_aromos", tipo: "evacuacion", zona_id: "villa_alto_aromos", estado: "pendiente" }],
+    pedidos: [{ id: "ped_1", emisor: "151", recurso: "agua", estado: "pendiente", min_esperando: 8.8, alerta: "roja" }],
+    alertas: [{ id: "s1", tipo: "silencio", nivel: "roja", texto: "151 sin reportar hace 8 min", ref: "151" }],
+    eventos: [
+      { id: "ev_2", t: "2026-12-06T15:51:10", fuente: "agente", emisor: "Central", tipo: "mensaje_agente", texto_original: "151, repita ubicación." },
+      { id: "ev_1", t: "2026-12-06T15:50:40", fuente: "radio", emisor: "151", tipo: "avance_fuego", texto_original: "Nos replegamos a Los Aromos…", confianza: 0.55, audio_url: "/audio/clips/c01.wav" },
+      { id: "ev_0", t: "2026-12-06T15:41:10", fuente: "radio", emisor: "151", tipo: "llegada", texto_original: "Ciento cincuenta y uno a Central. En el lugar…", confianza: 0.86 },
+    ],
+  };
+}
+
+// ---------- Paneles ATENCIÓN y RADIO ----------
+const $ = (id) => document.getElementById(id);
+let procesando = [];
+let firmaAtencion = "";
+let firmaRadio = "";
+
+function renderAtencion(est) {
+  const items = [];
+  const alertas = [...(est.alertas || [])].sort((a, b) => (b.nivel === "roja") - (a.nivel === "roja"));
+  for (const a of alertas) items.push({ nivel: a.nivel, texto: a.nivel === "roja" ? a.texto.toUpperCase() : a.texto });
+  for (const p of est.pedidos || []) {
+    if (p.estado !== "pendiente") continue;
+    const t = `Pedido de ${p.recurso} · ${p.emisor} · ${Math.floor(p.min_esperando || 0)} min sin respuesta`;
+    items.push({ nivel: p.alerta, texto: p.alerta === "roja" ? t.toUpperCase() : t });
+  }
+  const firma = JSON.stringify(items);
+  if (firma === firmaAtencion) return;
+  firmaAtencion = firma;
+  $("atencion").innerHTML = items.length
+    ? items.map((i) => `<div class="atn ${esc(i.nivel || "")}">${esc(i.texto)}</div>`).join("")
+    : '<div class="vacio">Sin pendientes</div>';
+}
+
+function pildora(c) {
+  const cls = c >= 0.8 ? "verde" : c >= 0.6 ? "ambar" : "rojo";
+  return `<span class="pill ${cls}">${Math.round(c * 100)}%</span>`;
+}
+
+function renderRadio(est) {
+  const evs = (est.eventos || []).filter((e) => e.fuente === "radio" || e.fuente === "agente");
+  const firma = JSON.stringify([evs.map((e) => [e.id, e.confianza, e.texto_original, e.detalle, e.audio_url]), procesando]);
+  if (firma === firmaRadio) return; // no reconstruir cada segundo: se perdería el scroll
+  firmaRadio = firma;
+  let html = procesando.map((c) => `<div class="msg temp">Escuchando ${esc(c)}…</div>`).join("");
+  for (const e of evs) {
+    const agente = e.fuente === "agente";
+    const quien = agente ? "CENTRAL · agente 🤖" : esc(e.emisor || "¿?");
+    const texto = e.texto_original || e.detalle || "(sin texto)";
+    html +=
+      `<div class="msg ${agente ? "agente" : ""}"><div class="cab">` +
+      `<span>${esc((e.t || "").slice(11, 16))}</span><b>${quien}</b>` +
+      (e.audio_url ? `<button class="play" data-audio="${esc(e.audio_url)}">▶</button>` : "") +
+      (!agente && e.confianza != null ? pildora(e.confianza) : "") +
+      `</div>${esc(texto)}</div>`;
+  }
+  $("radio").innerHTML = html || '<div class="vacio">Sin mensajes</div>';
+}
+
+function refrescarRadio() {
+  firmaRadio = "";
+  renderRadio(ultimoEstado || {});
+}
+
+function marcarProcesando(clip) {
+  if (!procesando.includes(clip)) procesando.push(clip);
+  refrescarRadio();
+  setTimeout(() => quitarProcesando(clip), 40000); // por si nunca llega la transcripción
+}
+
+function quitarProcesando(clip) {
+  procesando = procesando.filter((c) => c !== clip);
+  refrescarRadio();
+}
+
+// ---------- Audio (cola: que no se pisen) ----------
+const colaAudio = [];
+let sonando = false;
+
+function encolarAudio(url) {
+  if (!url) return;
+  colaAudio.push(url);
+  siguienteAudio();
+}
+
+function siguienteAudio() {
+  if (sonando || !colaAudio.length) return;
+  sonando = true;
+  const a = new Audio(colaAudio.shift());
+  const fin = () => {
+    sonando = false;
+    siguienteAudio();
+  };
+  a.onended = fin;
+  a.onerror = fin;
+  a.play().catch(fin);
+}
+
+// ---------- Teclas de la demo ----------
+let toastTimer;
+function toast(texto) {
+  $("toast").textContent = texto;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => ($("toast").textContent = ""), 5000);
+}
+
+async function post(url, cuerpo) {
+  try {
+    const r = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(cuerpo || {}),
+    });
+    if (!r.ok) throw new Error(r.status);
+    return await r.json().catch(() => ({}));
+  } catch (e) {
+    toast(`Falló ${url} (${e.message})`);
+    return null;
+  }
+}
+
+function pedirConfirmacion(si) {
+  $("confirmar").hidden = !si;
+}
+
+async function reiniciarTodo() {
+  pedirConfirmacion(false);
+  await post("/api/reset");
+  await post("/api/demo/reiniciar");
+  procesando = [];
+  colaAudio.length = 0;
+}
+
+document.addEventListener("keydown", async (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!$("inicio").hidden) return; // consola sin iniciar
+  const tag = (e.target.tagName || "").toLowerCase();
+  if (tag === "select" || tag === "input" || tag === "textarea") return;
+  const confirmando = !$("confirmar").hidden;
+  if (e.key === "Escape") return pedirConfirmacion(false);
+  if (e.key === "r" || e.key === "R") {
+    e.preventDefault();
+    if (confirmando) await reiniciarTodo();
+    else pedirConfirmacion(true);
+    return;
+  }
+  if (confirmando) return pedirConfirmacion(false);
+  if (e.key === " ") {
+    e.preventDefault();
+    const r = await post("/api/demo/siguiente");
+    if (r && r.audio_url) encolarAudio(r.audio_url);
+  } else if (e.key === "s" || e.key === "S") {
+    await post("/api/reloj/saltar", { minutos: 6 });
+  }
+});
+
+$("radio").addEventListener("click", (e) => {
+  const b = e.target.closest(".play");
+  if (b) encolarAudio(b.dataset.audio);
+});
+
+// El navegador bloquea el audio hasta el primer clic
+function prepararInicio() {
+  if (EDITAR || DEMO) return;
+  $("inicio").hidden = false;
+  $("btn-inicio").addEventListener("click", () => ($("inicio").hidden = true));
+}
+
+async function iniciar() {
+  prepararInicio();
+  lugaresData = await cargarLugares();
+  for (const k of ["lugares", "grifos", "zonas_pobladas"]) {
+    for (const p of lugaresData?.[k] || []) lugaresPorId[p.id] = p;
+  }
+  crearMapa(lugaresData);
+  dibujarCapasFijas(lugaresData);
+  capaUnidades = L.layerGroup().addTo(map);
+  capaFocos = L.layerGroup().addTo(map);
+  capaPersonas = L.layerGroup().addTo(map);
+  map.on("zoomend", () => ultimoEstado && dibujarFocos(ultimoEstado)); // la flecha depende del zoom
+  if (EDITAR) {
+    dibujarLugaresEditor(lugaresData);
+    activarEditor();
+  }
+  if (DEMO) {
+    renderEstado(estadoDemo());
+    document.getElementById("conexion").textContent = "DEMO (datos de ejemplo)";
+    return;
+  }
+  try {
+    renderEstado(await (await fetch("/api/estado")).json());
+  } catch (e) {
+    console.warn("No se pudo leer /api/estado:", e);
+  }
+  conectarWS();
+}
+
+iniciar();
