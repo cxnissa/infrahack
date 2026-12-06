@@ -52,12 +52,16 @@
   .sug.aprobada { background: #1b5e20; border-color: #66bb6a; font-weight: 700; }
   .corregir { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; font-size: 13px; }
   .corregir select { max-width: 190px; }
-  #barra-audio { margin: 6px 14px 2px; padding: 10px 12px; border-radius: 6px; background: #0f2a3d; border: 2px solid #4fc3f7; font-size: 18px; }
+  #barra-audio { margin: 6px 14px 2px; padding: 10px 12px; border-radius: 6px; background: #0f2a3d; border: 2px solid #4fc3f7; font-size: 18px; display: flex; gap: 12px; align-items: center; }
   #barra-audio[hidden] { display: none; }
   #barra-audio.radio { background: #2a2f38; border-color: #9aa5b4; }
-  #barra-audio .ba-cab { display: flex; gap: 8px; align-items: center; font-size: 13px; color: #8a94a3; margin-bottom: 4px; }
-  #barra-audio .ba-cab b { color: #e8ecf1; font-size: 14px; }
-  #barra-audio .ba-ondas { color: #4fc3f7; animation: parpadeo-txt 0.9s infinite; }
+  #barra-audio b { color: #fff; }
+  .ba-eq { display: flex; gap: 3px; align-items: center; height: 26px; flex: none; }
+  .ba-eq i { display: block; width: 5px; height: 100%; background: #4fc3f7; border-radius: 2px; transform-origin: center; animation: eq 0.8s ease-in-out infinite; }
+  #barra-audio.radio .ba-eq i { background: #cfd8e3; }
+  .ba-eq i:nth-child(2) { animation-delay: .15s; } .ba-eq i:nth-child(3) { animation-delay: .3s; }
+  .ba-eq i:nth-child(4) { animation-delay: .45s; } .ba-eq i:nth-child(5) { animation-delay: .6s; }
+  @keyframes eq { 0%,100% { transform: scaleY(.2); } 50% { transform: scaleY(1); } }
 </style>
 </head>
 <body>

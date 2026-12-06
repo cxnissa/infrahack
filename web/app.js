@@ -223,7 +223,7 @@ function conectarWS() {
     if (msg.tipo === "estado") renderEstado(msg.estado);
     else if (msg.tipo === "procesando") marcarProcesando(msg.clip_id);
     else if (msg.tipo === "transcripcion") quitarProcesando(msg.clip_id);
-    else if (msg.tipo === "radio") encolarAudio(msg.audio_url, { id: msg.id });
+    else if (msg.tipo === "radio") encolarAudio(msg.audio_url, { id: msg.id, para: msg.para, texto: msg.texto });
     else if (msg.tipo === "error") {
       toast(msg.mensaje || "Error");
       procesando = [];
@@ -397,30 +397,39 @@ let itemActual = null; // lo que suena ahora (para la barra de audio)
 const ocultosPorId = new Set(); // mensajes del agente (id de evento)
 const ocultosPorClip = new Set(); // clips de radio (audio_url)
 
-// opciones: { id } mensaje del agente · { clip: true } clip de radio · sin opciones = repetir (no oculta nada)
+// opciones: { id, para, texto } mensaje del agente (puede venir sin audio) · { clip: true } clip de radio · sin opciones = repetir (no oculta nada)
 function encolarAudio(url, opc = {}) {
-  if (!url) return;
+  if (!url && !opc.id) return;
   if (opc.id) ocultosPorId.add(opc.id);
-  if (opc.clip) ocultosPorClip.add(url);
+  if (opc.clip && url) ocultosPorClip.add(url);
   colaAudio.push({ url, ...opc });
   siguienteAudio();
 }
 
-// Barra de audio: mientras algo suena, muestra quién habla y qué dice (aunque la lista aún lo oculte).
+// Cuadro "quién está hablando": aparece bajo el título RADIO mientras suena un audio (o, si no hay audio,
+// durante el tiempo que tardaría en decirse). No muestra el texto: el mensaje entra a la lista al terminar.
 function actualizarBarra(est) {
   const barra = $("barra-audio");
   if (!itemActual) {
     barra.hidden = true;
     return;
   }
-  const evs = (est || ultimoEstado || {}).eventos || [];
-  const ev = itemActual.id
-    ? evs.find((e) => e.id === itemActual.id)
-    : evs.find((e) => e.audio_url === itemActual.url);
-  const agente = itemActual.id ? true : ev?.fuente === "agente";
-  const quien = agente ? "CENTRAL · agente 🤖" : esc(ev?.emisor || "Radio");
-  const texto = ev ? ev.texto_original || ev.detalle || "" : "Transmisión entrante…";
-  const html = `<div class="ba-cab"><span class="ba-ondas">🔊 ▁▃▅▃▁</span><b>${quien}</b></div>${esc(texto)}`;
+  let html, agente;
+  if (itemActual.id) {
+    agente = true;
+    const para = itemActual.para && itemActual.para !== "todas" ? ` · para ${esc(itemActual.para)}` : "";
+    html = `<b>CENTRAL · agente 🤖</b> está hablando${para}`;
+  } else {
+    const evs = (est || ultimoEstado || {}).eventos || [];
+    const ev = evs.find((e) => e.audio_url === itemActual.url);
+    agente = ev?.fuente === "agente";
+    html = agente
+      ? `<b>CENTRAL · agente 🤖</b> está hablando`
+      : ev?.emisor
+        ? `<b>${esc(ev.emisor)}</b> está transmitiendo por radio`
+        : `Entra una transmisión de radio…`;
+  }
+  html = `<div class="ba-eq"><i></i><i></i><i></i><i></i><i></i></div><div>${html}</div>`;
   barra.className = agente ? "" : "radio";
   if (barra.dataset.html !== html) {
     barra.dataset.html = html;
@@ -429,7 +438,10 @@ function actualizarBarra(est) {
   barra.hidden = false;
 }
 
+let timerSinAudio = null;
+
 function olvidarAudios() {
+  clearTimeout(timerSinAudio);
   itemActual = null;
   actualizarBarra();
   colaAudio.length = 0;
@@ -440,27 +452,42 @@ function olvidarAudios() {
   sonando = false;
 }
 
+// Cuánto dura "hablar" cuando no hay audio que suene: lo que tardaría en decirse el texto.
+function duracionSinAudio(item) {
+  return Math.min(8000, Math.max(2500, 1500 + (item.texto || "").length * 55));
+}
+
 function siguienteAudio() {
   if (sonando || !colaAudio.length) return;
   sonando = true;
   const item = colaAudio.shift();
-  const a = new Audio(item.url);
-  audioActual = a;
   itemActual = item;
   actualizarBarra();
+  let terminado = false;
   const fin = () => {
-    if (audioActual !== a) return; // ya se reinició: no tocar el estado nuevo
+    if (terminado || itemActual !== item) return; // ya terminó, o se reinició: no tocar el estado nuevo
+    terminado = true;
+    clearTimeout(timerSinAudio);
     audioActual = null;
     itemActual = null;
     sonando = false;
     if (item.id) ocultosPorId.delete(item.id);
-    if (item.clip) ocultosPorClip.delete(item.url);
+    if (item.clip && item.url) ocultosPorClip.delete(item.url);
     refrescarRadio();
     siguienteAudio();
   };
+  // Sin audio (falló el TTS, el navegador lo bloqueó o no cargó): el cuadro se muestra igual y se cierra solo.
+  const sinAudio = () => {
+    if (terminado || itemActual !== item) return;
+    clearTimeout(timerSinAudio);
+    timerSinAudio = setTimeout(fin, duracionSinAudio(item));
+  };
+  if (!item.url) return sinAudio();
+  const a = new Audio(item.url);
+  audioActual = a;
   a.onended = fin;
-  a.onerror = fin;
-  a.play().catch(fin);
+  a.onerror = sinAudio;
+  a.play().catch(sinAudio);
 }
 
 // ---------- Teclas de la demo ----------
