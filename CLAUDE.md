@@ -83,6 +83,22 @@ Fuera de alcance: hardware de radio real, escuchar frecuencias reales, alertas S
 | 12:00–13:00 | Colchón | |
 Dormir por turnos ~1 h cerca de las 06:00.
 
+## Progreso
+### Persona A (Cony) · voz y agente
+**Bloque 1 completo** (spec 01, tareas 1–5b):
+- ✅ Clips grabados (6 del guion, 2 tomas c/u) → `audio/clips/c01..c06.wav` con efecto radio (c04 con estática fuerte). Tomas elegidas con `python scripts/preparar_clips.py c01=c01final-2 ...`. Los `x01–x03` son guiones extra, no están en `guion.json`.
+- ✅ STT: ElevenLabs Scribe v2 con `keyterms` (lista de strings, un campo multipart repetido; ≤50 caracteres y ≤5 palabras c/u). Sin keyterms Scribe escribe "Baromos" por "Aromos".
+- ✅ LLM: `voz/llm.py` con perfil principal (Mistral) y secundario (Velum); respaldo automático al secundario si el principal falla o tarda > 6 s. Velum razona antes de responder: latencia de 1 a 30 s.
+- ✅ `voz/normalizar.py` (fuzzy con `token_sort_ratio`; `WRatio` daba falsos positivos) y `voz/pipeline.py` (nunca lanza excepciones).
+- ✅ `python -m voz.probar <wav>` y `python -m voz.evaluar [--comparar]`. Resultado con voces reales: Mistral 6/6 emisor+lugar, 5/6 tipo, 1.2 s; Velum 5/6 y 6/6, 2.0 s; c04 con confianza 0.10. **Mistral queda de principal.**
+- ⏳ Falta probar `PLAN_B_TEXTO=1`.
+- ⏭️ Siguiente: tarea 6 (`voz/api.py` + `include_router` en `server.py`, coordinar con Christel) y luego spec 05 (TTS + agente).
+
+Tests: `pytest tests` (sin red).
+
+### Persona B (Christel) · mapa y estado
+- Spec 02 tarea 1: `bus.py`, `estado/config.py`, `estado/reloj.py`, `server.py` mínimo.
+
 ## Guion de demo
 1. Radio con estática: "Ciento cincuenta y uno a Central. En el lugar, fuego avanzando hacia pasaje 5, solicito apoyo de agua." → aparecen el carro, el foco y el pedido.
 2. "Central, ¿grifo más cercano?" → el agente responde **por radio**.

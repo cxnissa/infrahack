@@ -1,0 +1,10 @@
+{
+  "keyterms": ["Central", "ciento cincuenta y uno", "ciento cuarenta y uno", "sesenta y uno", "conforme", "solicito", "cabeza", "flanco", "eucaliptos", "brigadistas", "CONAF", "Carabineros",
+               "diez dos", "Los Aromos", "Las Acacias", "Pasaje 5", "Pasaje 3", "Quebrada El Peumo",
+               "Camino La Pólvora", "Rodelillo", "grifo", "flanco norte", "nos replegamos"],
+  "claves": {
+    "10-0": "llamado estructural", "10-1": "llamado vehicular", "10-2": "incendio de pastizal o forestal",
+    "10-3": "rescate", "0-3": "repita lentamente", "6-5": "grifos cercanos", "6-7": "situación controlada", "7-9": "evacuar residentes"
+  },
+  "nota_claves": "Claves configurables: cada Cuerpo carga las suyas. La demo usa lenguaje claro."
+}

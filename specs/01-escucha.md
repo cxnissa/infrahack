@@ -78,6 +78,39 @@ async def extraer_evento(texto: str, contexto: dict) -> dict   # devuelve el JSO
   6. Instrucción: si el mensaje está entrecortado o no se sabe la ubicación, `lugar_id: null` y `confianza_llm` baja.
 - `contexto` trae el estado resumido (posición de cada unidad, foco actual) para ayudar a desambiguar. Opcional: se puede dejar vacío al principio.
 
+## Velum Labs: cuándo y cómo usarlo
+Hay dos LLM configurados en `.env`, ambos con API compatible con OpenAI:
+- **`LLM_*`**: el principal, usado para extraer el evento de cada clip. Parte con Mistral (`mistral-small-latest`).
+- **`LLM2_*`**: el secundario, Velum Labs (`inkling-2-mini`, open source, tokens ilimitados por 24 h).
+
+`voz/llm.py` recibe un perfil: `await extraer_evento(texto, contexto, perfil="principal" | "secundario")`, y una función genérica `await completar(mensajes, perfil, json=True)` que usan las specs 05 y 07.
+
+| Uso | LLM | Por qué |
+|---|---|---|
+| Iterar el prompt con `evaluar.py` mientras se desarrolla | **Velum** | Ilimitado: se puede correr 50 veces sin gastar los $40 de Mistral |
+| Extraer el evento de cada clip en la demo | **El que gane la comparación** (abajo) | Es lo crítico: manda la precisión, después la latencia |
+| Respaldo si el principal falla o tarda más de 6 s | **El otro** | La demo no se cae si un proveedor se cae |
+| Preguntas abiertas por radio (spec 05, opcional) | **Velum** | Llamadas largas con todo el estado como contexto |
+| Resumen escrito del parte (spec 07, opcional) | **Velum** | Texto largo, no es urgente |
+
+**Comparación** (`python -m voz.evaluar --comparar`): corre los 6 clips con los dos perfiles **usando la misma transcripción** (transcribe una sola vez y reutiliza el texto) y muestra:
+```
+clip | mistral: emisor/tipo/lugar  seg | velum: emisor/tipo/lugar  seg
+...
+TOTAL  mistral 16/18  1.4 s promedio | velum 17/18  0.9 s promedio
+```
+**Regla de decisión:** si Velum tiene **igual o más aciertos** y latencia promedio **< 3 s**, Velum pasa a ser el principal (se intercambian los bloques en `.env`) y Mistral queda de respaldo. Si no, al revés.
+
+**Para el pitch**, si gana Velum: "la demo corre con un modelo open source; un Cuerpo de Bomberos podría correrlo en su propio servidor, sin depender de internet ni de un proveedor".
+
+**Antes de integrar, probar compatibilidad** (2 minutos):
+```bash
+curl -s $LLM2_BASE_URL/chat/completions -H "Authorization: Bearer $LLM2_API_KEY" -H "Content-Type: application/json" \
+  -d '{"model":"inkling-2-mini","temperature":0,"response_format":{"type":"json_object"},"messages":[{"role":"user","content":"Responde en JSON con emisor y lugar: Ciento cincuenta y uno a Central. En el lugar, Los Aromos con pasaje 5."}]}'
+```
+- Si rechaza `response_format`, `llm.py` lo omite para ese perfil, pide "responde SOLO con JSON" en el prompt y extrae el primer bloque `{...}` de la respuesta.
+- Si responde en inglés o mezcla idiomas, agregar al prompt de sistema "Responde siempre en español".
+
 ## `voz/normalizar.py`
 ```python
 def normalizar(crudo: dict, texto: str, confianza_stt: float, lugares: dict) -> dict
@@ -86,6 +119,7 @@ def normalizar(crudo: dict, texto: str, confianza_stt: float, lugares: dict) -> 
 - `lugar_id`: igual contra nombre + alias de lugares (umbral 70). Si el LLM devolvió un id inválido, se intenta con el texto de `lugar`.
 - `fuego.lugar_id`, `fuego.hacia` y `personas.lugar_id`: la misma corrección. También valen ids de zonas pobladas.
 - `tipo` fuera de la lista → `otro`.
+- **Convertir a string** `emisor` y todos los ids antes de validar: Velum devuelve `"emisor": 151` (número) y Mistral `"151"` (texto). Probado el 06-12 a las 02:20.
 - **Confianza final** = `min(confianza_stt, confianza_llm)`, y luego:
   - × 0.5 si `emisor` es null
   - × 0.7 si el tipo necesita lugar (`llegada`, `ubicacion`, `avance_fuego`) y `lugar_id` es null
@@ -131,9 +165,10 @@ Si el LLM o el STT fallan, devolver un evento `tipo: "otro"` con `confianza: 0`,
 | 1 | 1 (01:30) | `voz/config.py`, `voz/radio_filtro.py`, `scripts/preparar_clips.py` | "Implementa las secciones Grabación de clips y radio_filtro de specs/01-escucha.md. Prueba con audio/crudo/c01.m4a." |
 | 2 | 1 (01:50) | `voz/stt.py` + `voz/probar.py` solo con STT. **Probar con 2 clips reales, con y sin estática.** | "Implementa voz/stt.py y un voz/probar.py que solo transcriba. Verifica el nombre del parámetro keyterms en la doc de ElevenLabs." |
 | — | 02:15 | **Decisión:** ¿Scribe entiende bien? Sí → grabar el resto. No → bajar la estática, probar sin keyterms, o plan B. | — |
-| 3 | 1–2 | `data/vocabulario.json` + `voz/llm.py` + `voz/prompts/extraer.md` | "Implementa voz/llm.py y el prompt según specs/01. Prueba con el texto_esperado de c01 y c05." |
+| 3 | 1–2 | `data/vocabulario.json` + `voz/llm.py` (con perfiles principal y secundario) + `voz/prompts/extraer.md`. Antes, probar el curl de Velum. | "Implementa voz/llm.py con los dos perfiles y el prompt según specs/01 (incluida la sección Velum Labs). Prueba con el texto_esperado de c01 y c05 en ambos perfiles." |
 | 4 | 2 (03:00) | `voz/normalizar.py` + `voz/pipeline.py` + `probar.py` completo | "Implementa normalizar y pipeline según specs/01 y extiende voz/probar.py." |
-| 5 | 2 | `voz/evaluar.py`; ajustar el prompt hasta cumplir la meta | "Implementa voz/evaluar.py según el criterio 2 y córrelo." |
+| 5 | 2 | `voz/evaluar.py` con `--comparar`; iterar el prompt **con Velum**; decidir el LLM principal con la regla de decisión | "Implementa voz/evaluar.py según el criterio 2 y la sección Velum Labs de specs/01, con la opción --comparar. Córrelo y aplica la regla de decisión." |
+| 5b | 2 | Respaldo: si el principal falla o tarda > 6 s, reintentar con el secundario | "Agrega a voz/llm.py el respaldo automático al perfil secundario según specs/01." |
 | 6 | 2 (04:00) | `voz/api.py` y conectarlo a `server.py` (coordinar con Christel) | "Implementa voz/api.py según specs/01 y specs/00 §5. Móntalo en server.py con app.include_router." |
 
 ## Fuera de alcance

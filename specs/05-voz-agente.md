@@ -40,7 +40,7 @@ Cada mensaje: `{"texto", "para", "motivo", "audio_url"}`.
 | **Grifo más cercano** | `tipo == "pregunta"` y el texto contiene "grifo" | "Central a `{u}`, conforme. Grifo más cercano en `{nombre_grifo}`, `{d}` metros al `{rumbo}` de su posición." Usar `lugar_id` del evento o la última posición de la unidad, y `geo.distancia_m` contra `lugares["grifos"]`. Redondear a 10 m. `rumbo` = norte, sur, oriente o poniente según la diferencia mayor de lat/lon. |
 | **Dónde está X** | pregunta con un id de unidad en el texto | "Central a `{u}`. La `{X}` reportó por última vez en `{lugar}` hace `{n}` minutos." |
 | **Pedidos** | pregunta con "pedido" o "pendiente" | "Central a `{u}`. Pedidos pendientes: `{lista}`." |
-| **Otra pregunta** | cualquier otra | "Central a `{u}`, conforme, consulta en curso." (la operadora responde). Opcional, si sobra tiempo: responder con el LLM usando el estado como contexto. |
+| **Otra pregunta** | cualquier otra | "Central a `{u}`, conforme, consulta en curso." (la operadora responde). Opcional, si sobra tiempo: responder con `llm.completar(..., perfil="secundario")` (Velum) usando el estado como contexto. |
 | **Acuse de pedido** | `ev.pedido.estado == "pendiente"` | "Central a `{u}`, conforme, pedido de `{recurso}` recibido." (corto, para que se note que el agente escucha) |
 | **Silencio** | alerta `tipo == "silencio"` | "Central a `{u}`… Central a `{u}`. Sin reporte hace `{n}` minutos. Indique ubicación y estado de su personal." |
 | **Evacuación** | decisión `aprobada` | "Central a todas las unidades. Se emite alerta de evacuación para `{zona}`. Punto de encuentro: `{punto}`." |

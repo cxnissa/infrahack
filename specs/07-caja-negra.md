@@ -59,4 +59,4 @@ Los números del resumen se calculan desde los eventos (no se escriben a mano).
 |---|---|---|---|
 | 1 | 4 (07:15) | `estado/parte.py` + test + rutas | "Lee specs/07. Implementa estado/parte.py, su test y las rutas en server.py." |
 | 2 | 4 (08:00) | `web/caja-negra.html` | "Implementa web/caja-negra.html según specs/07, reutilizando web/style.css." |
-| 3 | 4 (stretch) | Resumen escrito por el LLM al inicio del parte | Solo si sobra tiempo. |
+| 3 | 4 (stretch) | Resumen escrito por el LLM al inicio del parte, con `voz.llm.completar(..., perfil="secundario")` (Velum) | Solo si sobra tiempo. |
