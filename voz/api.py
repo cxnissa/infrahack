@@ -6,6 +6,7 @@
 import asyncio
 import json
 import os
+import re
 
 from fastapi import APIRouter, Request
 
@@ -26,6 +27,14 @@ _puntero = 0
 _tareas: set = set()  # referencias para que asyncio no descarte las tareas en segundo plano
 
 
+CLIP_ID_VALIDO = re.compile(r"^[A-Za-z0-9_-]+$")  # sin "/" ni ".." para no salir de audio/clips
+
+
+def _vigente(gen: int) -> bool:
+    """False si hubo un reinicio desde que empezó la tarea: no hay que escribir en la emergencia nueva."""
+    return gen == reloj.generacion
+
+
 def _lanzar(corrutina) -> None:
     t = asyncio.create_task(corrutina)
     _tareas.add(t)
@@ -43,8 +52,11 @@ async def _estado() -> None:
     await bus.broadcast({"tipo": "estado", "estado": servicio.estado_actual()})
 
 
-async def _emitir_mensajes(mensajes: list[dict]) -> None:
+async def _emitir_mensajes(mensajes: list[dict], gen: int | None = None) -> None:
+    gen = reloj.generacion if gen is None else gen
     for m in mensajes:
+        if not _vigente(gen):
+            return
         ev = servicio.registrar_evento({
             "fuente": "agente", "emisor": "Central", "receptor": m["para"], "tipo": "mensaje_agente",
             "texto_original": m["texto"], "audio_url": m["audio_url"], "confianza": 1.0, "detalle": m["motivo"]})
@@ -63,28 +75,37 @@ async def _registrar(ev: dict) -> dict:
     return guardado
 
 
-async def _reaccionar(guardado: dict) -> None:
+async def _reaccionar(guardado: dict, gen: int | None = None) -> None:
+    gen = reloj.generacion if gen is None else gen
     await asyncio.sleep(PAUSA_AGENTE)
+    if not _vigente(gen):
+        return
     try:
-        await _emitir_mensajes(await agente.reaccionar_evento(guardado, servicio.estado_actual()))
+        await _emitir_mensajes(await agente.reaccionar_evento(guardado, servicio.estado_actual()), gen)
     except Exception as e:  # el agente nunca debe botar el servidor
         await bus.broadcast({"tipo": "error", "mensaje": f"agente: {e}"})
 
 
-async def _escuchar_y_reaccionar(ev: dict) -> dict:
+async def _escuchar_y_reaccionar(ev: dict, gen: int | None = None) -> dict:
+    gen = reloj.generacion if gen is None else gen
+    if not _vigente(gen):  # se reinició mientras se procesaba el clip
+        return {"error": "se reinició la demo mientras se procesaba"}
     guardado = await _registrar(ev)
-    _lanzar(_reaccionar(guardado))
+    _lanzar(_reaccionar(guardado, gen))
     return guardado
 
 
 async def _clip_completo(ruta: str, clip_id: str) -> None:
     """Para el modo demo: todo en segundo plano."""
+    gen = reloj.generacion
     try:
         ev = await pipeline.procesar_clip(ruta, clip_id)
+        if not _vigente(gen):
+            return
         if ev.get("confianza") == 0 and not ev.get("texto_original"):
             await bus.broadcast({"tipo": "error", "mensaje": f"No se pudo transcribir {clip_id}"})
         guardado = await _registrar(ev)
-        await _reaccionar(guardado)
+        await _reaccionar(guardado, gen)
     except Exception as e:
         await bus.broadcast({"tipo": "error", "mensaje": f"{clip_id}: {e}"})
 
@@ -108,12 +129,15 @@ async def api_clip(request: Request):
         ruta = CLIPS / f"{clip_id}.wav"
         ruta.write_bytes(await archivo.read())
     else:
-        clip_id = (await request.json())["clip_id"]
+        clip_id = str((await request.json()).get("clip_id", ""))
+        if not CLIP_ID_VALIDO.match(clip_id):
+            return {"error": "clip_id inválido (solo letras, números, _ y -)"}
         ruta = CLIPS / f"{clip_id}.wav"
         if not ruta.exists():
             return {"error": f"no existe el clip {clip_id}"}
+    gen = reloj.generacion
     await bus.broadcast({"tipo": "procesando", "clip_id": clip_id, "audio_url": f"/audio/clips/{clip_id}.wav"})
-    return await _escuchar_y_reaccionar(await pipeline.procesar_clip(str(ruta), clip_id))
+    return await _escuchar_y_reaccionar(await pipeline.procesar_clip(str(ruta), clip_id), gen)
 
 
 @router.post("/api/texto")
@@ -121,7 +145,8 @@ async def api_texto(body: dict):
     if servicio is None:
         return _sin_servicio()
     clip_id = body.get("clip_id")
-    return await _escuchar_y_reaccionar(await pipeline.procesar_texto(body["texto"], clip_id))
+    gen = reloj.generacion
+    return await _escuchar_y_reaccionar(await pipeline.procesar_texto(body["texto"], clip_id), gen)
 
 
 @router.post("/api/demo/siguiente")
@@ -155,11 +180,13 @@ async def demo_reiniciar():
 
 
 async def _on_alerta(alerta: dict) -> None:
-    await _emitir_mensajes(await agente.reaccionar_alerta(alerta, servicio.estado_actual()))
+    gen = reloj.generacion
+    await _emitir_mensajes(await agente.reaccionar_alerta(alerta, servicio.estado_actual()), gen)
 
 
 async def _on_decision(sugerencia: dict) -> None:
-    await _emitir_mensajes(await agente.anunciar_decision(sugerencia))
+    gen = reloj.generacion
+    await _emitir_mensajes(await agente.anunciar_decision(sugerencia), gen)
 
 
 bus.on("alerta_nueva", _on_alerta)

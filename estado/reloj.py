@@ -6,6 +6,7 @@ T0 = datetime(2026, 12, 6, 15, 40, 0)
 
 _inicio_real = time.monotonic()
 _saltos = timedelta(0)
+generacion = 0  # sube con cada reinicio: las tareas en segundo plano la comparan para no escribir en una emergencia nueva
 
 
 def ahora() -> datetime:
@@ -20,9 +21,10 @@ def saltar(minutos: float) -> None:
 
 def reiniciar() -> None:
     """Vuelve a T0."""
-    global _inicio_real, _saltos
+    global _inicio_real, _saltos, generacion
     _inicio_real = time.monotonic()
     _saltos = timedelta(0)
+    generacion += 1
 
 
 def fijar(dt: datetime) -> None:

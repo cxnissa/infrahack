@@ -85,3 +85,9 @@ def test_sugerencias_vacias_explica(monkeypatch):
     monkeypatch.setattr(m, "_get", lambda r: {"sugerencias": []})
     t = m.sugerencias_pendientes()
     assert "No hay sugerencias" in t and "no significa" in t
+
+
+def test_linea_agente_muestra_lo_dicho():
+    ev = {"t": "2026-12-06T15:53:00", "fuente": "agente", "emisor": "Central", "receptor": "141",
+          "detalle": "silencio", "texto_original": "Central a 141. Sin reporte hace 9 minutos."}
+    assert m._fmt_evento(ev).endswith("Sin reporte hace 9 minutos.")

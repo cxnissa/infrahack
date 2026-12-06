@@ -142,7 +142,10 @@ def _fmt_sin_reporte(e: dict, minutos: int) -> str:
 def _fmt_evento(ev: dict) -> str:
     emisor = ev.get("emisor") or "?"
     receptor = ev.get("receptor") or "—"
-    texto = ev.get("detalle") or ev.get("texto_original") or ev.get("tipo", "")
+    if ev.get("fuente") == "agente":  # en el agente, `detalle` es solo el motivo ("silencio"); lo dicho está en texto_original
+        texto = ev.get("texto_original") or ev.get("detalle") or ev.get("tipo", "")
+    else:
+        texto = ev.get("detalle") or ev.get("texto_original") or ev.get("tipo", "")
     if len(texto) > 120:
         texto = texto[:117].rstrip() + "..."
     return f"{_hora(ev.get('t'))} · {emisor} → {receptor} · {texto}"
