@@ -223,7 +223,7 @@ function conectarWS() {
     if (msg.tipo === "estado") renderEstado(msg.estado);
     else if (msg.tipo === "procesando") marcarProcesando(msg.clip_id);
     else if (msg.tipo === "transcripcion") quitarProcesando(msg.clip_id);
-    else if (msg.tipo === "radio") encolarAudio(msg.audio_url);
+    else if (msg.tipo === "radio") encolarAudio(msg.audio_url, { id: msg.id });
     else if (msg.tipo === "error") {
       toast(msg.mensaje || "Error");
       procesando = [];
@@ -338,7 +338,9 @@ function editorCorreccion(e) {
 }
 
 function renderRadio(est) {
-  const evs = (est.eventos || []).filter((e) => e.fuente === "radio" || e.fuente === "agente");
+  const evs = (est.eventos || [])
+    .filter((e) => e.fuente === "radio" || e.fuente === "agente")
+    .filter((e) => !ocultosPorId.has(e.id) && !(e.fuente === "radio" && ocultosPorClip.has(e.audio_url)));
   const firma = JSON.stringify([
     evs.map((e) => [e.id, e.confianza, e.texto_original, e.detalle, e.audio_url, e.emisor, e.lugar_id, e.corregido]),
     procesando,
@@ -387,19 +389,42 @@ function quitarProcesando(clip) {
 // ---------- Audio (cola: que no se pisen) ----------
 const colaAudio = [];
 let sonando = false;
+let audioActual = null;
+// El texto de un mensaje no se muestra hasta que su audio termina de sonar.
+const ocultosPorId = new Set(); // mensajes del agente (id de evento)
+const ocultosPorClip = new Set(); // clips de radio (audio_url)
 
-function encolarAudio(url) {
+// opciones: { id } mensaje del agente · { clip: true } clip de radio · sin opciones = repetir (no oculta nada)
+function encolarAudio(url, opc = {}) {
   if (!url) return;
-  colaAudio.push(url);
+  if (opc.id) ocultosPorId.add(opc.id);
+  if (opc.clip) ocultosPorClip.add(url);
+  colaAudio.push({ url, ...opc });
   siguienteAudio();
+}
+
+function olvidarAudios() {
+  colaAudio.length = 0;
+  ocultosPorId.clear();
+  ocultosPorClip.clear();
+  if (audioActual) audioActual.pause();
+  audioActual = null;
+  sonando = false;
 }
 
 function siguienteAudio() {
   if (sonando || !colaAudio.length) return;
   sonando = true;
-  const a = new Audio(colaAudio.shift());
+  const item = colaAudio.shift();
+  const a = new Audio(item.url);
+  audioActual = a;
   const fin = () => {
+    if (audioActual !== a) return; // ya se reinició: no tocar el estado nuevo
+    audioActual = null;
     sonando = false;
+    if (item.id) ocultosPorId.delete(item.id);
+    if (item.clip) ocultosPorClip.delete(item.url);
+    refrescarRadio();
     siguienteAudio();
   };
   a.onended = fin;
@@ -439,7 +464,8 @@ async function reiniciarTodo() {
   await post("/api/reset");
   await post("/api/demo/reiniciar");
   procesando = [];
-  colaAudio.length = 0;
+  olvidarAudios();
+  refrescarRadio();
 }
 
 document.addEventListener("keydown", async (e) => {
@@ -459,7 +485,7 @@ document.addEventListener("keydown", async (e) => {
   if (e.key === " ") {
     e.preventDefault();
     const r = await post("/api/demo/siguiente");
-    if (r && r.audio_url) encolarAudio(r.audio_url);
+    if (r && r.audio_url) encolarAudio(r.audio_url, { clip: true });
     else if (r && r.accion === "fin") toast("Fin del guion (R para reiniciar)");
     else if (r && r.accion === "aprobar") {
       // paso "aprobar" del guion: aprueba la evacuación pendiente, igual que el clic de la operadora
