@@ -255,7 +255,7 @@ function estadoDemo() {
       },
     ],
     personas: [{ id: "per_1", detalle: "vecinos en las casas de arriba", ...con("villa_alto_aromos") }],
-    sugerencias: [{ id: "evac_villa_alto_aromos", tipo: "evacuacion", zona_id: "villa_alto_aromos", distancia_m: 140, estado: "pendiente", texto_borrador: "ALERTA SIMULADA · Evacúe Villa Alto Los Aromos. Incendio forestal a 140 m. Punto de encuentro: Cancha Rodelillo." }],
+    sugerencias: [{ id: "evac_villa_alto_aromos", tipo: "evacuacion", zona_id: "villa_alto_aromos", distancia_m: 140, estado: "pendiente", texto_borrador: "SOLICITUD SIMULADA a Senapred · Alerta de evacuación para Villa Alto Los Aromos. Incendio forestal a 140 m. Punto de encuentro: Cancha Rodelillo." }],
     pedidos: [{ id: "ped_1", emisor: "151", recurso: "agua", estado: "pendiente", min_esperando: 8.8, alerta: "roja" }],
     alertas: [{ id: "s1", tipo: "silencio", nivel: "roja", texto: "151 sin reportar hace 8 min", ref: "151" }],
     eventos: [
@@ -298,7 +298,7 @@ function renderAtencion(est) {
 function tarjetaSugerencia(s) {
   if (s.estado === "pendiente") {
     return (
-      `<div class="sug"><div class="sug-titulo">¿Enviar alerta de evacuación?</div>` +
+      `<div class="sug"><div class="sug-titulo">¿Solicitar evacuación a Senapred?</div>` +
       `<div>${esc(s.texto_borrador || "")}</div>` +
       (s.distancia_m != null ? `<div class="sug-dist">Fuego a ${esc(s.distancia_m)} m de la zona</div>` : "") +
       `<div class="sug-botones">` +
@@ -308,7 +308,7 @@ function tarjetaSugerencia(s) {
     );
   }
   const hora = s.t_decision ? " " + hhmm(s.t_decision) : "";
-  return `<div class="sug aprobada">✔ Alerta enviada (SIMULADA) · aprobada por la operadora${esc(hora)}</div>`;
+  return `<div class="sug aprobada">✔ Solicitud enviada a Senapred (SIMULADA) · aprobada por la operadora${esc(hora)}</div>`;
 }
 
 function pildora(c) {

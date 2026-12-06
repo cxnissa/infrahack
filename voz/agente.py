@@ -162,6 +162,6 @@ async def anunciar_decision(sugerencia: dict) -> list[dict]:
     zona = next((z for z in lug["zonas_pobladas"] if z["id"] == sugerencia.get("zona_id")), None)
     if not zona:
         return []
-    t = (f"Central a todas las unidades. Se emite alerta de evacuación para {zona['nombre']}. "
+    t = (f"Central a todas las unidades. Se solicitó a Senapred alerta de evacuación para {zona['nombre']}. "
          f"Punto de encuentro: {zona['punto_encuentro']}.")
     return [await _msg(t, t, "todas", "evacuacion")]

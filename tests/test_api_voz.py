@@ -89,8 +89,8 @@ def test_demo_corta_recorre_guion(ctx, monkeypatch):
     app = FastAPI()
     app.include_router(api.router)
     with TestClient(app) as c:
-        r = [c.post("/api/demo/siguiente").json() for _ in range(6)]
-        assert [x.get("clip_id") or x.get("accion") for x in r] == ["c01", "c03", "saltar", "c05", "aprobar", "fin"]
+        r = [c.post("/api/demo/siguiente").json() for _ in range(3)]
+        assert [x.get("clip_id") or x.get("accion") for x in r] == ["c05", "aprobar", "fin"]
         assert c.post("/api/demo/reiniciar").json() == {"ok": True}
-        assert c.post("/api/demo/siguiente").json()["clip_id"] == "c01"
+        assert c.post("/api/demo/siguiente").json()["clip_id"] == "c05"
         assert c.post("/api/clip", json={"clip_id": "no_existe"}).json()["error"]

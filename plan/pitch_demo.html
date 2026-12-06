@@ -1,0 +1,227 @@
+<title>Canal 0 · Pitch y demo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Public+Sans:wght@400;600;700&display=swap">
+<style>
+/* Layout: una columna de lectura, secciones numeradas solo donde hay orden real (pasos de demo). */
+:root {
+  --bg: #F5F3EF; --panel: #FFFFFF; --fg: #1A1E25; --muted: #545D6B; --line: #DDD8CF;
+  --accent: #C4500F; --say: #FBEBDD; --warn: #FFF4D6; --warn-fg: #6B4A00;
+  --display: 'Oswald', 'Arial Narrow', Arial, sans-serif;
+  --text: 'Public Sans', Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #13171D; --panel: #1C222B; --fg: #EEEAE3; --muted: #A9B2BF; --line: #2E3643;
+  --accent: #F47C38; --say: #2C2119; --warn: #2B2615; --warn-fg: #F1D58A; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #13171D; --panel: #1C222B; --fg: #EEEAE3; --muted: #A9B2BF; --line: #2E3643;
+  --accent: #F47C38; --say: #2C2119; --warn: #2B2615; --warn-fg: #F1D58A; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 16px/1.6 var(--text);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+main { max-width: 760px; margin: 0 auto; padding-block: 48px 96px; display: flex; flex-direction: column; gap: 48px; }
+header p { color: var(--muted); margin: 8px 0 0; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; line-height: 1.15; text-wrap: balance; margin: 0; }
+h1 { font-size: 2.6rem; }
+h2 { font-size: 1.7rem; border-top: 2px solid var(--fg); padding-top: 14px; }
+h3 { font-size: 1.15rem; font-weight: 500; letter-spacing: .02em; color: var(--accent); margin-top: 8px; }
+section { display: flex; flex-direction: column; gap: 14px; }
+p, li { margin: 0; }
+ul, ol { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 6px; }
+.say { background: var(--say); border-left: 4px solid var(--accent); padding: 14px 18px; border-radius: 0 6px 6px 0; }
+.say p + p { margin-top: 10px; }
+.do { font-size: .92rem; color: var(--muted); font-weight: 600; }
+.warn { background: var(--warn); color: var(--warn-fg); padding: 12px 16px; border-radius: 6px; }
+.step { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+.step .k { font-family: var(--display); font-size: 1.05rem; }
+kbd { font: 600 .85em ui-monospace, Menlo, monospace; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 6px; background: var(--panel); }
+code { font: .88em ui-monospace, Menlo, monospace; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+.tbl { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+th { font-family: var(--display); font-weight: 500; }
+.post { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 18px; white-space: pre-wrap; }
+button { font: 600 .9rem var(--text); color: var(--bg); background: var(--fg); border: 0; border-radius: 6px; padding: 8px 14px; cursor: pointer; align-self: flex-start; }
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.check li { list-style: none; margin-left: -1.3em; }
+.check label { display: flex; gap: 10px; align-items: baseline; }
+.time { font-family: var(--display); font-weight: 500; color: var(--muted); font-size: .95rem; }
+</style>
+
+<main>
+<header>
+  <h1>Canal 0 · Pitch y demo</h1>
+  <p>Guion de mesa, pitch de la final, ensayo, plan B, video de respaldo y post. Hack Infra Futuro 2026 · Track 04.</p>
+</header>
+
+<section>
+  <h2>Reglas que no se rompen</h2>
+  <ul>
+    <li>Cifras y citas: solo las de las slides (hechos ✅ de <code>plan/HECHOS_PITCH.md</code>). <b>138</b> fallecidos. Las <b>600 llamadas al día</b> son de un solo Cuerpo (Santiago), no del país.</li>
+    <li>Decir <b>Senapred</b>, no Carabineros. La radio es <b>por Cuerpo</b> y fragmentada, no “por compañía”.</li>
+    <li>La “plataforma a 3 años” es el <b>911</b> (datos y llamadas), no radio.</li>
+    <li>Nunca decir que habría evitado muertes.</li>
+    <li>La alerta de evacuación a la población la emite <b>Senapred</b>, no Bomberos: Canal 0 <b>sugiere pedírsela</b>. Siempre decir: <b>esa solicitud la aprueba una persona</b> y <b>el MCP es de solo lectura a propósito</b>.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Pitch de mesa · ~2 min con demo</h2>
+  <p class="do">Consola abierta, guion reiniciado con <kbd>R</kbd> <kbd>R</kbd>. Slides en otra pestaña, por si piden contexto.</p>
+
+  <h3><span class="time">0:00–0:20</span> · Slide 1 · Problema</h3>
+  <div class="say"><p>“Hoy, en Chile, cada Cuerpo de Bomberos tiene su propia central de alarmas, y las emergencias se coordinan por radio. Solo la central de Santiago recibe unas 600 llamadas al día.</p>
+  <p>En el megaincendio de Valparaíso, donde se perdieron 138 vidas, las comunicaciones colapsaron, y Senapred, el Servicio Nacional de Prevención y Respuesta ante Desastres, emitió alertas de evacuación escuchando e interpretando la radio de Bomberos.”</p></div>
+
+  <h3><span class="time">0:20–0:45</span> · Slide 2 · Qué hicimos</h3>
+  <div class="say"><p>“Por eso construimos un agente que escucha la radio de bomberos: transcribe cada mensaje, entiende qué se está diciendo, lo muestra en un mapa y responde por radio como un compañero más. Si el fuego se acerca a casas, sugiere pedirle la evacuación a Senapred, pero eso siempre lo aprueba una persona.</p>
+  <p>Así la central tiene todo ordenado en un mapa, y otras instituciones, como Senapred, podrían consultar el mismo mapa por MCP, solo lectura. De la radio al mapa. Les mostramos.”</p></div>
+
+  <h3><span class="time">0:45–1:30</span> · Demo en vivo</h3>
+  <p>Seguir “Demo paso a paso” (abajo). Hablar <b>sobre</b> lo que pasa en pantalla, no antes. Si sobra tiempo: <kbd>S</kbd> o Claude Desktop.</p>
+
+  <h3><span class="time">1:30–1:45</span> · Cierre (si hay tiempo)</h3>
+  <div class="say"><p>“Todo lo que viste es real: ElevenLabs Scribe escucha, un LLM entiende, el mapa se arma solo y ElevenLabs habla por radio. La evacuación siempre la aprueba una persona. La central trabaja en el mapa. Otras instituciones, como Senapred u otros Cuerpos, podrían consultar el mismo estado por MCP sin tener que interpretar la radio. Solo lectura, a propósito: ven, pero no despachan.”</p></div>
+</section>
+
+<section>
+  <h2>Demo paso a paso · <code>DEMO_MODO=corta</code></h2>
+  <p class="do">Demo de ~40 s: un mensaje de ida y la respuesta por radio. <kbd>Espacio</kbd> → c05 → clic en Aprobar.</p>
+
+  <div class="step">
+    <p class="k">1 · <kbd>Espacio</kbd> · clip c05 (151 se repliega, fuego hacia la villa, adulto mayor, pide Carabineros)</p>
+    <div class="say"><p>“Esto es la radio, con estática. Escuchen… [suena]. Con ese solo mensaje el agente entendió quién habla, dónde está, hacia dónde va el fuego y que hay una persona en riesgo. El mapa se armó solo. Y Central le responde por radio.”</p></div>
+  </div>
+  <div class="step">
+    <p class="k">2 · <b>Clic en Aprobar</b> en la tarjeta de evacuación (mejor que <kbd>Espacio</kbd>: el jurado ve la decisión humana)</p>
+    <div class="say"><p>“El agente sugiere pedirle a Senapred una alerta de evacuación, pero no la envía. La operadora decide: aprueba, y Central avisa por radio a todas las unidades que se solicitó la evacuación.”</p></div>
+  </div>
+  <div class="step">
+    <p class="k">3 · (opcional, +10 s) <kbd>S</kbd> · pasan 9 minutos</p>
+    <div class="say"><p>“Si una unidad deja de reportar, queda en rojo y el agente la llama. También responde preguntas, como el grifo más cercano.”</p></div>
+  </div>
+  <div class="step">
+    <p class="k">4 · (si hay tiempo) Claude Desktop</p>
+    <div class="say"><p>“Y esto lo puede consultar cualquier agente.” Preguntar: <b>“En tres líneas, ¿qué es lo más urgente?”</b></p></div>
+  </div>
+  <p class="do">Al terminar con cada jurado: <kbd>R</kbd> <kbd>R</kbd> para reiniciar.</p>
+</section>
+
+<section>
+  <h2>Si algo falla</h2>
+  <div class="tbl"><table>
+    <tr><th>Síntoma</th><th>Qué hacer</th><th>Qué decir</th></tr>
+    <tr><td>El clip suena pero no aparece nada en 10 s (Scribe caído o lento)</td><td>Plan B: <code>PLAN_B_TEXTO=1</code> en <code>.env</code>, reiniciar <code>python server.py</code>, recargar, <kbd>R</kbd> <kbd>R</kbd>.</td><td>“La transcripción en vivo no respondió; seguimos con el texto ya transcrito de este mismo clip. Lo demás corre en vivo.”</td></tr>
+    <tr><td>El LLM tarda</td><td>Esperar: a los 6 s pasa solo al modelo de respaldo (Velum).</td><td>Nada, o “cambió al modelo de respaldo”.</td></tr>
+    <tr><td>No suena la voz del agente</td><td>Clic en la página (el navegador bloquea audio sin interacción) y luego ▶ en el panel RADIO.</td><td>—</td></tr>
+    <tr><td>Se cae el wifi del evento</td><td>Hotspot del celular (dejarlo configurado antes).</td><td>—</td></tr>
+    <tr><td>Mapa congelado</td><td>Recargar la página (el estado vive en el servidor).</td><td>—</td></tr>
+    <tr><td>Nada funciona</td><td>Mostrar el video de respaldo.</td><td>“Les muestro la grabación de la demo de hace un rato.”</td></tr>
+  </table></div>
+  <p class="warn">Si hubo un arreglo después de este documento, está en los commits de <code>main</code> (<code>git log --oneline</code>).</p>
+</section>
+
+<section>
+  <h2>Respuestas al jurado</h2>
+  <div class="tbl"><table>
+    <tr><th>Pregunta</th><th>Respuesta</th></tr>
+    <tr><td>¿No se está modernizando ya?</td><td>Se moderniza el canal, no la comprensión. El Estado proyecta interoperar datos y llamadas (el 911), no entender lo que se dice por radio. Más radios conectadas es más audio que alguien tiene que entender.</td></tr>
+    <tr><td>¿Y si se cae internet?</td><td>La radio no usa internet. La idea es que el agente viva junto a la radio con modelos open source locales. Hoy la demo usa la nube; eso es el siguiente paso.</td></tr>
+    <tr><td>¿Acento chileno y ruido?</td><td>Vocabulario en Scribe (claves, unidades, calles), corrección contra listas cerradas, el agente pide “repita” si duda y la operadora corrige con un clic.</td></tr>
+    <tr><td>¿Reemplaza a la operadora?</td><td>No. La operadora decide; el agente escucha, ordena y avisa. La evacuación siempre la aprueba una persona.</td></tr>
+    <tr><td>¿Quién usa el MCP?</td><td>Quien necesita saber qué pasa pero no está en esa radio: Senapred, otros Cuerpos, el mando regional. Hoy no tiene control de acceso; definir quién consulta y qué ve es el siguiente paso. No lo hemos validado con Senapred: decir “podría”.</td></tr>
+    <tr><td>¿Por qué el MCP es solo lectura?</td><td>A propósito: un agente externo puede preguntar el estado, no despachar ni emitir alertas. Las acciones quedan en manos de una persona.</td></tr>
+    <tr><td>¿Habría salvado vidas?</td><td>No lo prometemos. Atacamos un problema concreto: lo que se dice por radio no queda como datos que otros puedan usar.</td></tr>
+    <tr><td>¿Datos reales?</td><td>No. Escenario, voces y calles ficticias; no escuchamos frecuencias reales.</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2>Pitch de la final · ~3 min</h2>
+  <div class="say">
+    <p><b>[Slide 1 · Problema]</b> “En Chile hay 314 Cuerpos de Bomberos y más de 57.000 voluntarios. Solo la central de alarmas de Santiago recibe unas 600 llamadas al día y despacha unas 28 emergencias diarias. Ese es un día normal.”</p>
+    <p>“En febrero de 2024, el megaincendio de Valparaíso dejó 138 vidas perdidas, según la Fiscalía y el tribunal. Senapred emitió alertas de evacuación escuchando la radio de Bomberos: ‘una especie de mapeo de una interpretación de lo que están escuchando’.”</p>
+    <p><b>[Slide 2 · Qué hicimos]</b> “Construimos Canal 0: un agente que escucha la radio, la convierte en un mapa vivo y habla por radio como un compañero más. ElevenLabs Scribe transcribe con el vocabulario de bomberos. Un LLM extrae quién habla, dónde está y qué pide, y lo corrige contra listas cerradas de unidades y calles: elige, no adivina. El mapa se actualiza solo, y el agente nota lo que falta: quién lleva nueve minutos sin reportar, qué pedido nadie respondió. Y habla: con ElevenLabs y un filtro de radio, responde, pide ‘repita’ y llama a quien calla.”</p>
+    <p>“De la radio al mapa. La central trabaja en ese mapa: corrige, aprueba y decide. Y otras instituciones, como Senapred u otros Cuerpos, podrían consultar el mismo estado por MCP, sin tener que interpretar la radio como pasó en Valparaíso. Solo lectura, a propósito: ven, pero no despachan.”</p>
+    <p><b>[Demo corta o video, ~60 s]</b></p>
+    <p><b>[Cierre, sin slide]</b> “El agente avisa; la persona decide. El agente sugiere pedir la evacuación a Senapred y una persona lo aprueba, siempre. No prometemos que esto habría evitado muertes. Hoy es un escenario ficticio, con clips grabados. Lo siguiente es correr junto a la radio con modelos locales, sin depender de internet.”</p>
+    <p>“En la peor emergencia de Chile, las instituciones no podían escucharse. Construimos el agente que escucha por todos.”</p>
+  </div>
+</section>
+
+<section>
+  <h2>Ensayo · 3 pasadas</h2>
+  <ol>
+    <li><b>Pasada 1 · cronómetro.</b> Pitch de mesa completo con demo. Meta: menos de 2:15. Anotar dónde se alarga.</li>
+    <li><b>Pasada 2 · con falla.</b> A mitad de la demo, cambiar a <code>PLAN_B_TEXTO=1</code>, reiniciar y terminar. Practicar la frase honesta.</li>
+    <li><b>Pasada 3 · Christel de jurado.</b> Demo completa y 3 preguntas de la tabla, elegidas por ella sin aviso.</li>
+  </ol>
+  <p>Antes de cada pasada: <kbd>R</kbd> <kbd>R</kbd>. Después: volver <code>PLAN_B_TEXTO=0</code>.</p>
+</section>
+
+<section>
+  <h2>Antes de que llegue el jurado</h2>
+  <ul class="check">
+    <li><label><input type="checkbox" id="c1"> <code>.env</code>: <code>DEMO_MODO=corta</code> y <code>PLAN_B_TEXTO=0</code></label></li>
+    <li><label><input type="checkbox" id="c2"> <code>python -m voz.pregenerar</code> sin “SIN AUDIO”</label></li>
+    <li><label><input type="checkbox" id="c3"> <code>pytest tests</code> en verde</label></li>
+    <li><label><input type="checkbox" id="c4"> <code>python server.py</code> corriendo; <code>localhost:8000</code> abierto y con un clic hecho (para que suene el audio)</label></li>
+    <li><label><input type="checkbox" id="c5"> Volumen alto, notificaciones en silencio, cargador puesto</label></li>
+    <li><label><input type="checkbox" id="c6"> Claude Desktop abierto con el MCP conectado</label></li>
+    <li><label><input type="checkbox" id="c7"> Hotspot del celular listo; video de respaldo a mano</label></li>
+  </ul>
+</section>
+
+<section>
+  <h2>Video de respaldo del MCP</h2>
+  <ol>
+    <li>Servidor corriendo. En la consola: <kbd>Espacio</kbd> (c05) y <kbd>S</kbd>, sin aprobar, para que queden la evacuación pendiente, el pedido de Carabineros y la 151 en rojo.</li>
+    <li><kbd>⌘</kbd><kbd>⇧</kbd><kbd>5</kbd> → grabar ventana de Claude Desktop (o pantalla dividida: consola a la izquierda, Claude a la derecha).</li>
+    <li>Escribir: <b>“En tres líneas, ¿qué es lo más urgente?”</b>. Dejar ver la llamada a la herramienta (<code>estado_emergencia</code> u otra) y la respuesta.</li>
+    <li>Opcional: “¿Qué pedidos siguen pendientes?”.</li>
+    <li>Cortar a 30–45 s. Guardar en el escritorio y en Drive.</li>
+  </ol>
+  <p>Ideal: grabar también la demo completa de la consola (~1:30) como respaldo general.</p>
+</section>
+
+<section>
+  <h2>Post en redes (obligatorio)</h2>
+  <p class="do">LinkedIn / Instagram. Reemplazar lo que está entre [corchetes].</p>
+  <div class="post" id="post">🚒 Canal 0 · Hack Infra Futuro 2026 (Track 04 · Industrias Olvidadas)
+
+En el megaincendio de 2024 en Valparaíso, las alertas de evacuación se emitieron interpretando a mano la radio de Bomberos. Hoy, en cada central, una persona escucha todo a la vez y anota en un cuaderno.
+
+En 24 horas construimos Canal 0: un agente que escucha la radio de bomberos, la convierte en un mapa vivo y habla por radio como un compañero más.
+
+🎧 Escucha y transcribe con ElevenLabs Scribe
+🧠 Un LLM entiende quién habla, dónde está y qué pide
+🗺️ Mapa vivo: carros, focos, pedidos y quién lleva minutos sin reportar
+📻 Responde por radio con voz de ElevenLabs
+🔌 Otras instituciones pueden consultar la emergencia por MCP, solo lectura
+
+La solicitud de evacuación a Senapred siempre la aprueba una persona. De la radio al mapa.
+
+Escenario y voces ficticias.
+
+Equipo: [Cony] y [Christel]
+[link al repo o video]
+
+#HackInfraFuturo #ElevenLabs #Mistral #AgentesIA #Bomberos</div>
+  <button type="button" id="copiar">Copiar texto</button>
+  <h3>Checklist del post</h3>
+  <ul class="check">
+    <li><label><input type="checkbox" id="p1"> Video corto (demo de 30–60 s con sonido) o capturas: mapa + tarjeta de evacuación + Claude Desktop</label></li>
+    <li><label><input type="checkbox" id="p2"> Etiquetar a la hackathon y a ElevenLabs (premio a mejor uso)</label></li>
+    <li><label><input type="checkbox" id="p3"> Revisar que no salgan keys, <code>.env</code> ni notificaciones en las capturas</label></li>
+    <li><label><input type="checkbox" id="p4"> Si se enlaza el repo: confirmar que es público y que no tiene <code>.env</code> ni audios crudos</label></li>
+    <li><label><input type="checkbox" id="p5"> Publicar antes del domingo 13:00 y guardar el link para la entrega</label></li>
+  </ul>
+</section>
+</main>
+
+<script>
+document.getElementById('copiar').addEventListener('click', async (e) => {
+  const t = document.getElementById('post').innerText;
+  try { await navigator.clipboard.writeText(t); e.target.textContent = 'Copiado'; }
+  catch { const r = document.createRange(); r.selectNodeContents(document.getElementById('post'));
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r); e.target.textContent = 'Texto seleccionado: ⌘C'; }
+});
+</script>

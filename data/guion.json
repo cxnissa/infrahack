@@ -1,10 +1,10 @@
 {
-  "nota": "Formato de llamada según plan/INVESTIGACION_RADIO.md: '<unidad> a Central', sin 'cambio'. texto_esperado sirve como plan B y como verdad para evaluar la escucha. 'corta': true marca los pasos de la demo de mesa (~90 s); la larga usa todos.",
+  "nota": "Formato de llamada según plan/INVESTIGACION_RADIO.md: '<unidad> a Central', sin 'cambio'. texto_esperado sirve como plan B y como verdad para evaluar la escucha. 'corta': true marca los pasos de la demo de mesa (~40 s: c05 + aprobar; la tecla S sigue disponible para mostrar el silencio); la larga usa todos.",
   "pasos": [
     {
       "clip_id": "c01",
       "voz": "151",
-      "corta": true,
+      "corta": false,
       "texto_esperado": "Ciento cincuenta y uno a Central. En el lugar, Los Aromos con pasaje 5, Rodelillo. Fuego en pastizal y eucaliptos en la quebrada El Peumo, la cabeza avanza hacia pasaje 5 con viento sur. Solicito apoyo de agua.",
       "esperado": {
         "emisor": "151",
@@ -28,7 +28,7 @@
     {
       "clip_id": "c03",
       "voz": "141",
-      "corta": true,
+      "corta": false,
       "texto_esperado": "Ciento cuarenta y uno a Central. En el lugar, Las Acacias con pasaje 3, flanco izquierdo. Consulto grifo más cercano para alimentar el carro.",
       "esperado": {
         "emisor": "141",
@@ -39,7 +39,7 @@
     {
       "accion": "saltar",
       "minutos": 9,
-      "corta": true,
+      "corta": false,
       "nota": "Tecla S (+9 min). La 151 y la 141 quedan en rojo (más de 8 min sin reportar) y el agente llama a las dos por radio."
     },
     {

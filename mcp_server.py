@@ -159,7 +159,7 @@ def _fmt_sugerencias(e: dict) -> str:
                 "haya perdido un pedido de evacuación. Solo la operadora puede aprobar o descartar.")
     L = [f"{_plural(len(sug), 'sugerencia pendiente', 'sugerencias pendientes')} de aprobación:"]
     for s in sug:
-        L.append(f"- Evacuar {_lugar(s.get('zona_id'))} (fuego a {s.get('distancia_m', '?')} m). "
+        L.append(f"- Pedir a Senapred evacuación de {_lugar(s.get('zona_id'))} (fuego a {s.get('distancia_m', '?')} m). "
                  f"Borrador: {s.get('texto_borrador', '')}")
     L.append("Solo la operadora puede aprobar o descartar estas sugerencias; "
              "este servidor es de solo lectura y un agente no puede evacuar.")

@@ -107,12 +107,12 @@ def _evacuacion(estado: dict, decisiones: dict, lugares: dict, dist_descarte: di
             "habitantes_aprox": zona.get("habitantes_aprox"),
             "estado": est_sug,
             "texto_borrador": (
-                f"ALERTA SIMULADA · Evacúe {zona['nombre']}. Incendio forestal a {d} m. "
-                f"Diríjase a {zona.get('punto_encuentro', 'el punto de encuentro')}."
+                f"SOLICITUD SIMULADA a Senapred · Alerta de evacuación para {zona['nombre']}. Incendio forestal a {d} m. "
+                f"Punto de encuentro: {zona.get('punto_encuentro', 'por definir')}."
             ),
         })
         if est_sug == "pendiente":
-            texto = f"Fuego a {d} m de {zona['nombre']}: ¿evacuar?"
+            texto = f"Fuego a {d} m de {zona['nombre']}: ¿pedir evacuación a Senapred?"
             if _hay_personas_en(zona, estado["personas"]):
                 texto += " · con personas reportadas"
             estado["alertas"].append({

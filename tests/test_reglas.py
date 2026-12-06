@@ -160,11 +160,11 @@ def test_5_con_el_evento_5_se_sugiere_evacuar_la_villa(ejemplo, lugares):
     assert sug["distancia_m"] == 230  # ~350 m al centro − 120 m de radio, a 10 m
     assert sug["habitantes_aprox"] == 300 and sug["zona_nombre"] == "Villa Alto Los Aromos"
     assert sug["texto_borrador"] == (
-        "ALERTA SIMULADA · Evacúe Villa Alto Los Aromos. Incendio forestal a 230 m. Diríjase a Cancha Rodelillo."
+        "SOLICITUD SIMULADA a Senapred · Alerta de evacuación para Villa Alto Los Aromos. Incendio forestal a 230 m. Punto de encuentro: Cancha Rodelillo."
     )
     (alerta,) = alertas(est, "evacuacion")
     assert alerta["id"] == "evac_villa_alto_aromos" and alerta["nivel"] == "roja" and alerta["ref"] == sug["id"]
-    assert alerta["texto"] == "Fuego a 230 m de Villa Alto Los Aromos: ¿evacuar? · con personas reportadas"
+    assert alerta["texto"] == "Fuego a 230 m de Villa Alto Los Aromos: ¿pedir evacuación a Senapred? · con personas reportadas"
 
 
 def test_6_aprobada_deja_la_sugerencia_y_quita_la_alerta(ejemplo, lugares):
@@ -195,7 +195,7 @@ def test_sin_personas_el_texto_no_las_menciona(lugares):
     ev = {"id": "ev_0001", "t": "2026-12-06T15:41:00", "emisor": "151", "tipo": "avance_fuego",
           "fuego": {"lugar_id": "pasaje_5", "hacia": "villa_alto_aromos", "intensidad": "alto"}}
     (alerta,) = alertas(construir_estado([ev], hora("15:42"), lugares), "evacuacion")
-    assert alerta["texto"] == "Fuego a 230 m de Villa Alto Los Aromos: ¿evacuar?"
+    assert alerta["texto"] == "Fuego a 230 m de Villa Alto Los Aromos: ¿pedir evacuación a Senapred?"
 
 
 def test_8_las_sugerencias_tambien_son_deterministas(ejemplo, lugares):
