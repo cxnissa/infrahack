@@ -1,35 +1,70 @@
-"""Servidor de Canal 0 (spec 02). Tarea 1: versión mínima que arranca.
+"""Servidor de Canal 0 (spec 02, tarea 5): rutas de B del contrato §5, WebSocket y loop de 1 s.
 
-Rutas por ahora: GET /, GET /api/estado (vacío), GET /ws, estáticos /web y /audio.
-Las demás rutas de B llegan en la tarea 5.
+La voz (voz/api.py, de Cony) se monta solo si existe.
+Al arrancar se borra la base (el reloj simulado también vuelve a empezar, y eventos viejos
+quedarían "en el futuro"). Con CONSERVAR_BD=1 se conserva.
 """
+import asyncio
+import os
+from contextlib import asynccontextmanager
+
 import uvicorn
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import Body, FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 
 import bus
-from estado import config, reloj
+from estado import config, db, reloj, servicio
 
-app = FastAPI(title="Canal 0")
+_tareas: set = set()  # referencias para que asyncio no descarte tareas en segundo plano
+
+
+def _lanzar(corrutina) -> None:
+    t = asyncio.create_task(corrutina)
+    _tareas.add(t)
+    t.add_done_callback(_tareas.discard)
+
+
+async def difundir_estado() -> None:
+    """Manda el estado actual a todos los navegadores conectados."""
+    await bus.broadcast({"tipo": "estado", "estado": servicio.estado_actual()})
+
+
+async def tick() -> None:
+    """Un paso del loop de 1 s: estado a la web y aviso de alertas nuevas.
+
+    Las alertas se emiten en segundo plano: el agente tarda (TTS) y no debe frenar el reloj de la pantalla.
+    """
+    if bus._clientes:
+        await difundir_estado()
+    for alerta in servicio.alertas_nuevas():
+        _lanzar(bus.emitir("alerta_nueva", alerta))
+
+
+async def _loop() -> None:
+    while True:
+        try:
+            await tick()
+        except Exception as e:  # el loop nunca debe morir
+            print("[server] error en el loop de 1 s:", e)
+        await asyncio.sleep(1)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    if not os.getenv("CONSERVAR_BD"):
+        servicio.reset()
+    tarea = asyncio.create_task(_loop())
+    yield
+    tarea.cancel()
+
+
+app = FastAPI(title="Canal 0", lifespan=lifespan)
 
 app.mount("/web", StaticFiles(directory=config.WEB_DIR, check_dir=False), name="web")
 app.mount("/data", StaticFiles(directory=config.DATA_DIR, check_dir=False), name="data")
-app.mount("/audio",StaticFiles(directory=config.AUDIO_DIR, check_dir=False), name="audio")
-
-
-def estado_vacio() -> dict:
-    """Estado del contrato §2 sin nada. Se reemplaza por servicio.estado_actual() en la tarea 4."""
-    return {
-        "reloj": reloj.ahora().isoformat(timespec="seconds"),
-        "unidades": [],
-        "focos": [],
-        "pedidos": [],
-        "personas": [],
-        "alertas": [],
-        "sugerencias": [],
-        "eventos": [],
-    }
+app.mount("/audio", StaticFiles(directory=config.AUDIO_DIR, check_dir=False), name="audio")
 
 
 @app.get("/")
@@ -37,12 +72,71 @@ def index():
     ruta = config.WEB_DIR / "index.html"
     if ruta.exists():
         return FileResponse(ruta)
-    return HTMLResponse("<h1>Canal 0</h1><p>Servidor arriba. El mapa (web/index.html) llega en la spec 03.</p>")
+    return HTMLResponse("<h1>Canal 0</h1><p>Servidor arriba, pero falta web/index.html.</p>")
 
 
 @app.get("/api/estado")
 def api_estado():
-    return estado_vacio()
+    return servicio.estado_actual()
+
+
+@app.post("/api/evento")
+async def api_evento(ev: dict = Body(...)):
+    """Registra un evento tal cual (pruebas y plan B). No dispara al agente."""
+    guardado = servicio.registrar_evento(ev)
+    await difundir_estado()
+    return guardado
+
+
+@app.post("/api/eventos/{ev_id}/corregir")
+async def api_corregir(ev_id: str, cambios: dict = Body(...)):
+    try:
+        ev = servicio.corregir_evento(ev_id, cambios)
+    except KeyError:
+        raise HTTPException(404, f"No existe el evento {ev_id}")
+    await difundir_estado()
+    return ev
+
+
+async def _decidir(sug_id: str, accion: str) -> dict:
+    sug = servicio.decidir_sugerencia(sug_id, accion)
+    await difundir_estado()
+    _lanzar(bus.emitir("decision", sug))  # el agente anuncia por radio sin hacer esperar a la operadora
+    return sug
+
+
+@app.post("/api/sugerencias/{sug_id}/aprobar")
+async def api_aprobar(sug_id: str):
+    return await _decidir(sug_id, "aprobar")
+
+
+@app.post("/api/sugerencias/{sug_id}/descartar")
+async def api_descartar(sug_id: str):
+    return await _decidir(sug_id, "descartar")
+
+
+class Salto(BaseModel):
+    minutos: float
+
+
+@app.post("/api/reloj/saltar")
+async def api_saltar(salto: Salto):
+    reloj.saltar(salto.minutos)
+    await difundir_estado()
+    return {"reloj": reloj.ahora().isoformat(timespec="seconds")}
+
+
+@app.post("/api/reset")
+async def api_reset():
+    servicio.reset()
+    await difundir_estado()
+    return {"ok": True}
+
+
+@app.get("/api/linea_de_tiempo")
+def api_linea_de_tiempo():
+    """Todos los eventos en orden (insumo de la spec 07)."""
+    return db.listar()
 
 
 @app.websocket("/ws")
@@ -50,7 +144,7 @@ async def ws(websocket: WebSocket):
     await websocket.accept()
     bus._clientes.add(websocket)
     try:
-        await websocket.send_json({"tipo": "estado", "estado": estado_vacio()})
+        await websocket.send_json({"tipo": "estado", "estado": servicio.estado_actual()})
         while True:
             await websocket.receive_text()  # solo esperamos a que se desconecte
     except WebSocketDisconnect:

@@ -460,6 +460,13 @@ document.addEventListener("keydown", async (e) => {
     e.preventDefault();
     const r = await post("/api/demo/siguiente");
     if (r && r.audio_url) encolarAudio(r.audio_url);
+    else if (r && r.accion === "fin") toast("Fin del guion (R para reiniciar)");
+    else if (r && r.accion === "aprobar") {
+      // paso "aprobar" del guion: aprueba la evacuación pendiente, igual que el clic de la operadora
+      const s = (ultimoEstado?.sugerencias || []).find((x) => x.estado === "pendiente");
+      if (s) await post(`/api/sugerencias/${encodeURIComponent(s.id)}/aprobar`);
+      else toast("No hay evacuación pendiente por aprobar");
+    }
   } else if (e.key === "s" || e.key === "S") {
     await post("/api/reloj/saltar", { minutos: 6 });
   }
