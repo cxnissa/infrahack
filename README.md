@@ -1,4 +1,4 @@
-# Canal 0 *(nombre tentativo)*
+# Canal 0 
 
 **Un agente que escucha la radio de bomberos, la convierte en un mapa vivo de la emergencia y habla por radio como un compañero más.**
 
