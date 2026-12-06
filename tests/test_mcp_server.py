@@ -54,6 +54,10 @@ def test_linea(monkeypatch):
     falso(monkeypatch)
     todo = m.linea_de_tiempo().splitlines()
     assert todo[0].startswith("15:30") and todo[1] == "15:41 · 151 → Central · En el lugar."
+    larga = {"t": "2026-12-06T15:41:10", "emisor": "151", "receptor": "Central", "detalle": "x" * 300}
+    assert len(m._fmt_evento(larga)) < 160 and m._fmt_evento(larga).endswith("...")
+    corto = {"t": "2026-12-06T15:41:10", "emisor": "151", "detalle": "corto", "texto_original": "largo " * 20}
+    assert m._fmt_evento(corto).endswith("corto")
     assert len(m.linea_de_tiempo(15).splitlines()) == 1
 
 
