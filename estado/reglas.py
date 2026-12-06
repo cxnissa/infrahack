@@ -6,7 +6,7 @@ produce el mismo id, y así el servidor sabe cuándo una alerta es realmente nue
 """
 from datetime import datetime
 
-from . import config
+from . import config, geo
 
 
 def _silencio_de_unidades(estado: dict) -> None:
@@ -51,10 +51,86 @@ def _pedidos_sin_respuesta(estado: dict) -> None:
             })
 
 
+def _mensajes_no_entendidos(estado: dict) -> None:
+    """Regla 3: el último mensaje de radio de cada unidad se entendió mal y nadie lo corrigió.
+
+    Mira solo el evento MÁS RECIENTE de cada emisor. Por eso la alerta se apaga sola cuando la
+    unidad vuelve a hablar claro, o cuando la operadora corrige el evento (`corregido`).
+    (El "repita" por radio lo dispara la voz, spec 05; esto es solo el aviso en pantalla.)
+    """
+    vistos = set()
+    for ev in estado["eventos"]:  # del más nuevo al más antiguo
+        if ev.get("fuente") != "radio":
+            continue
+        emisor = ev.get("emisor")
+        if emisor in vistos:
+            continue
+        vistos.add(emisor)
+        conf = ev.get("confianza")
+        if conf is not None and conf < config.CONFIANZA_MIN and not ev.get("corregido") and ev.get("id"):
+            estado["alertas"].append({
+                "id": f"conf_{ev['id']}",
+                "tipo": "baja_confianza",
+                "nivel": "amarilla",
+                "texto": f"No se entendió a {emisor or 'una unidad'} · revisar",
+                "ref": ev["id"],
+            })
+
+
+def _evacuacion(estado: dict, decisiones: dict, lugares: dict) -> None:
+    """Regla 4: fuego yendo hacia una zona poblada, o cerca de ella → SUGERIR evacuar.
+
+    Nunca se envía sola: queda `pendiente` hasta que la operadora aprueba o descarta
+    (esa decisión llega en `decisiones`, que el motor arma con los eventos `decision`).
+    """
+    focos = [f for f in estado["focos"] if f.get("lat") is not None]
+    for zona in lugares.get("zonas_pobladas", []):
+        # distancia del foco al borde de la zona (no a su centro), redondeada a 10 m
+        dist = [max(0.0, geo.distancia_m(f["lat"], f["lon"], zona["lat"], zona["lon"]) - zona["radio_m"]) for f in focos]
+        va_hacia = any(f.get("hacia") == zona["id"] for f in focos)
+        if not focos or not (va_hacia or min(dist) <= config.EVAC_UMBRAL_M):
+            continue
+        d = int(round(min(dist) / 10) * 10)
+        sug_id = f"evac_{zona['id']}"
+        accion = decisiones.get(sug_id)
+        est_sug = {"aprobar": "aprobada", "descartar": "descartada"}.get(accion, "pendiente")
+        estado["sugerencias"].append({
+            "id": sug_id,
+            "tipo": "evacuacion",
+            "zona_id": zona["id"],
+            "zona_nombre": zona["nombre"],
+            "distancia_m": d,
+            "habitantes_aprox": zona.get("habitantes_aprox"),
+            "estado": est_sug,
+            "texto_borrador": (
+                f"ALERTA SIMULADA · Evacúe {zona['nombre']}. Incendio forestal a {d} m. "
+                f"Diríjase a {zona.get('punto_encuentro', 'el punto de encuentro')}."
+            ),
+        })
+        if est_sug == "pendiente":
+            texto = f"Fuego a {d} m de {zona['nombre']}: ¿evacuar?"
+            if _hay_personas_en(zona, estado["personas"]):
+                texto += " · con personas reportadas"
+            estado["alertas"].append({
+                "id": sug_id, "tipo": "evacuacion", "nivel": "roja", "texto": texto, "ref": sug_id,
+            })
+
+
+def _hay_personas_en(zona: dict, personas: list[dict]) -> bool:
+    for p in personas:
+        if p["lugar_id"] == zona["id"]:
+            return True
+        if p.get("lat") is not None and geo.distancia_m(p["lat"], p["lon"], zona["lat"], zona["lon"]) <= zona["radio_m"]:
+            return True
+    return False
+
+
 def aplicar(estado: dict, decisiones: dict, ahora: datetime, lugares: dict) -> dict:
     """Llena alertas, sugerencias y `alerta` de unidades y pedidos. Modifica y devuelve `estado`."""
     estado["alertas"] = []
     estado["sugerencias"] = []
     _silencio_de_unidades(estado)
     _pedidos_sin_respuesta(estado)
+    _mensajes_no_entendidos(estado)
+    _evacuacion(estado, decisiones, lugares)
     return estado

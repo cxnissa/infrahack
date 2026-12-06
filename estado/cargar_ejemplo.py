@@ -1,6 +1,9 @@
 """Manda los eventos de data/eventos_ejemplo.json al servidor, uno por uno (sirve para probar el mapa sin la voz).
 
-    python -m estado.cargar_ejemplo [--url http://localhost:8000] [--pausa 2]
+    python -m estado.cargar_ejemplo [--url http://localhost:8000] [--pausa 2] [--hasta 5]
+
+`--hasta N` manda solo los primeros N eventos. Con `--hasta 5` la evacuación queda pendiente
+(el evento 6 es la aprobación de la operadora) para probar la tarjeta Aprobar/Descartar.
 
 Primero reinicia la emergencia. Antes de cada evento adelanta el reloj simulado hasta la hora `t`
 del evento, así los minutos sin reporte y los pedidos esperando quedan coherentes.
@@ -22,9 +25,10 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--url", default=f"http://localhost:{config.PORT}")
     ap.add_argument("--pausa", type=float, default=2.0, help="segundos entre eventos")
+    ap.add_argument("--hasta", type=int, default=None, help="solo los primeros N eventos")
     args = ap.parse_args()
 
-    eventos = json.loads(EJEMPLO.read_text(encoding="utf-8"))
+    eventos = json.loads(EJEMPLO.read_text(encoding="utf-8"))[: args.hasta]
     try:
         with httpx.Client(base_url=args.url, timeout=10) as c:
             c.post("/api/reset").raise_for_status()
