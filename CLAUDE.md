@@ -92,7 +92,7 @@ Dormir por turnos ~1 h cerca de las 06:00.
 - ✅ `voz/normalizar.py` (fuzzy con `token_sort_ratio`; `WRatio` daba falsos positivos) y `voz/pipeline.py` (nunca lanza excepciones).
 - ✅ `python -m voz.probar <wav>` y `python -m voz.evaluar [--comparar]`. Resultado con voces reales: Mistral 6/6 emisor+lugar, 5/6 tipo, 1.2 s; Velum 5/6 y 6/6, 2.0 s; c04 con confianza 0.10. **Mistral queda de principal.**
 - ✅ `PLAN_B_TEXTO=1` probado (c01 sin llamar a Scribe, LLM real).
-- ⏳ **Regrabar c05** (el mensaje urgente de la 151 con el adulto mayor): no gustó el tono. Regrabar la toma, luego `python scripts/preparar_clips.py c05=<toma>` y revisar con `python -m voz.probar audio/clips/c05.wav` que siga dando `personas` y pedido de carabineros.
+- ✅ c05 regrabado más corto (toma `c05nuevo-1`, 0,95 de confianza, personas y carabineros detectados). `texto_esperado` actualizado en `guion.json`. Salto de tiempo de la demo: 9 min.
 
 **Bloque 3 (spec 05) y tarea 6 de spec 01** (código escrito, probado solo con servicio falso):
 - ✅ `voz/tts.py`: `hablar(texto)` → ElevenLabs `pcm_16000` + filtro radio + pitido final, caché por `sha1(texto)[:10].wav` en `audio/out/`. Devuelve `None` si falla. Voz elegida en `.env` (`ELEVENLABS_VOICE_ID`). `python -m voz.voces` lista voces y genera muestras.

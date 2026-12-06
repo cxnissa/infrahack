@@ -60,7 +60,7 @@
       "clip_id": "c05",
       "voz": "151",
       "corta": true,
-      "texto_esperado": "Ciento cincuenta y uno a Central, urgente. Nos replegamos a Los Aromos con Las Acacias. El fuego cruzó el pasaje 5 hacia Villa Alto Los Aromos. Hay vecinos en las casas, un adulto mayor. Solicito evacuación y Carabineros.",
+      "texto_esperado": "Ciento cincuenta y uno a Central, urgente. Nos replegamos a Los Aromos con Las Acacias. Fuego avanza hacia Villa Alto Los Aromos. Hay un adulto mayor en casa. Solicito evacuación y Carabineros.",
       "esperado": {
         "emisor": "151",
         "tipo": "avance_fuego",
