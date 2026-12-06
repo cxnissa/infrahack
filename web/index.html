@@ -22,6 +22,11 @@
   .foco { animation: pulso 1.4s ease-in-out infinite; }
   .icono-personas { width: 14px; height: 14px; margin: 6px; box-sizing: border-box; transform: rotate(45deg); background: var(--acento); border: 2.5px solid #fff; border-radius: 2px; box-shadow: 0 0 0 1px var(--fondo), 0 0 8px rgba(242,107,29,.8); }
   .flecha-foco { display: none; }
+  header .marca { font-family: var(--mono); font-size: 15px; font-weight: 600; letter-spacing: .12em; color: var(--acento); }
+  header .sep { width: 1px; height: 20px; background: var(--borde); }
+  header .incidente { font-weight: 500; color: var(--texto); }
+  header .sim { color: var(--texto-3); font-weight: 400; }
+  #reloj { font-family: var(--mono); font-size: 22px; font-weight: 500; color: var(--texto); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
   #conexion { font-family: var(--mono); font-size: 12px; letter-spacing: .06em; }
   #conexion.ok { color: var(--ok); }
   #conexion.caido { color: var(--critico); }
@@ -94,10 +99,11 @@
 <body>
 <div id="app">
   <header>
-    <span>CANAL 0 · Incendio forestal Rodelillo</span>
+    <span class="marca">CANAL 0</span>
+    <span class="sep"></span>
+    <span class="incidente">Incendio forestal · Rodelillo <span class="sim">(simulación)</span></span>
     <span id="modo-editor" class="editor" hidden>MODO EDITOR</span>
-    <a class="enlace-cn" href="/caja-negra">Caja negra</a>
-    <span class="estado"><span id="reloj"></span> <span id="conexion"></span></span>
+    <span class="estado"><a class="enlace-cn" href="/caja-negra">Caja negra</a> <span id="conexion"></span> <span id="reloj"></span></span>
   </header>
   <div id="cuerpo">
     <div id="mapa"></div>
