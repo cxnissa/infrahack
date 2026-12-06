@@ -158,7 +158,7 @@ def caja_negra():
     ruta = config.WEB_DIR / "caja-negra.html"
     if ruta.exists():
         return FileResponse(ruta)
-    return HTMLResponse("<h1>Caja negra</h1><p>Falta web/caja-negra.html.</p>")
+    return HTMLResponse("<h1>Historial</h1><p>Falta web/caja-negra.html.</p>")
 
 
 @app.get("/senapred")

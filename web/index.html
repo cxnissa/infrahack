@@ -18,8 +18,10 @@
   header .sim { font-family: var(--mono); font-size: 12px; font-weight: 400; color: var(--texto-3); letter-spacing: .06em; text-transform: uppercase; }
   #reloj { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-family: var(--mono); font-size: 24px; font-weight: 500; color: var(--texto); font-variant-numeric: tabular-nums; letter-spacing: .04em; }
   header .editor { background: var(--ambar); color: var(--fondo); padding: 2px 8px; border-radius: var(--r); font-size: 12px; font-family: var(--mono); }
-  .enlace-cn { font-size: 14px; font-weight: 500; color: var(--texto); text-decoration: none; padding: 5px 12px; border: 1px solid var(--texto-3); border-radius: var(--r); }
-  .enlace-cn:hover { background: var(--panel-2); border-color: var(--texto-2); }
+  .enlace-cn { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; color: var(--texto-2); text-decoration: none; padding: 5px 4px; }
+  .enlace-cn:hover { color: var(--texto); }
+  .enlace-senapred { font-size: 14px; font-weight: 500; color: var(--texto); text-decoration: none; padding: 5px 12px; border: 1px solid var(--texto-3); border-radius: var(--r); }
+  .enlace-senapred:hover { background: var(--panel-2); border-color: var(--texto-2); }
   #conexion { font-family: var(--mono); font-size: 12px; letter-spacing: .06em; }
   #conexion.ok { color: var(--texto-2); }
   #conexion.ok::first-letter { color: var(--critico); }
@@ -144,7 +146,7 @@
     <span class="incidente">Incendio forestal · Rodelillo <span class="sim">[simulación]</span></span>
     <span id="modo-editor" class="editor" hidden>MODO EDITOR</span>
     <span id="reloj"></span>
-    <span class="estado"><span id="conexion"></span> <a class="enlace-cn" href="/senapred" target="_blank">Vista Senapred</a> <a class="enlace-cn" href="/caja-negra">Caja negra</a></span>
+    <span class="estado"><span id="conexion"></span> <a class="enlace-cn" href="/caja-negra"><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.5V8l2.5 1.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Historial</a> <a class="enlace-senapred" href="/senapred">Vista Senapred</a></span>
   </header>
   <div id="cuerpo">
     <div id="mapa"></div>

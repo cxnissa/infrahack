@@ -22,6 +22,9 @@
   #conexion { font-family: var(--mono); font-size: 12px; letter-spacing: .06em; color: var(--texto-2); }
   #conexion.caido { color: var(--critico); }
   #conexion.ok::first-letter { color: var(--critico); }
+  .volver { font-size: 14px; font-weight: 500; color: var(--texto); text-decoration: none; padding: 5px 12px; border: 1px solid var(--texto-3); border-radius: var(--r); }
+  .volver:hover { background: var(--panel-2); border-color: var(--texto-2); }
+  header.nueva .volver { color: #fff; border-color: rgba(255,255,255,.6); }
   #aviso-nuevo { display: none; }
   header.nueva { background: var(--critico); }
   header.nueva .marca, header.nueva .sim, header.nueva #conexion, header.nueva .lectura { color: #fff; }
@@ -94,7 +97,7 @@
     <span class="incidente">Vista Senapred · Incendio forestal Rodelillo <span class="sim">[simulación]</span></span>
     <span id="aviso-nuevo">NUEVA SOLICITUD DE EVACUACIÓN</span>
     <span id="reloj"></span>
-    <span class="estado"><span class="lectura">SOLO LECTURA</span> <span id="conexion"></span></span>
+    <span class="estado"><span class="lectura">SOLO LECTURA</span> <span id="conexion"></span> <a class="volver" href="/">← Volver a la central</a></span>
   </header>
   <div id="cuerpo">
     <div id="mapa"></div>
