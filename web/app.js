@@ -803,11 +803,19 @@ $("atencion").addEventListener("click", async (e) => {
   // si salió bien, el siguiente mensaje "estado" por WebSocket cambia la tarjeta y la zona
 });
 
-// El navegador bloquea el audio hasta el primer clic
+// El navegador bloquea el audio hasta que la persona interactúa con la página. Sin pantalla de inicio:
+// la primera tecla o clic (p. ej. el Espacio de la demo) desbloquea el audio con un sonido mudo.
+const SILENCIO_WAV = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
 function prepararInicio() {
-  if (EDITAR || DEMO) return;
-  $("inicio").hidden = false;
-  $("btn-inicio").addEventListener("click", () => ($("inicio").hidden = true));
+  const desbloquear = () => {
+    removeEventListener("keydown", desbloquear, true);
+    removeEventListener("pointerdown", desbloquear, true);
+    const a = new Audio(SILENCIO_WAV);
+    a.muted = true;
+    a.play().catch(() => {});
+  };
+  addEventListener("keydown", desbloquear, true);
+  addEventListener("pointerdown", desbloquear, true);
 }
 
 async function iniciar() {
