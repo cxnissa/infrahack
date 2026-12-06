@@ -94,13 +94,17 @@ Dormir por turnos ~1 h cerca de las 06:00.
 - ✅ `PLAN_B_TEXTO=1` probado (c01 sin llamar a Scribe, LLM real).
 - ✅ c05 regrabado más corto (toma `c05nuevo-1`, 0,95 de confianza, personas y carabineros detectados). `texto_esperado` actualizado en `guion.json`. Salto de tiempo de la demo: 9 min.
 
-**Bloque 3 (spec 05) y tarea 6 de spec 01** (código escrito, probado solo con servicio falso):
-- ✅ `voz/tts.py`: `hablar(texto)` → ElevenLabs `pcm_16000` + filtro radio + pitido final, caché por `sha1(texto)[:10].wav` en `audio/out/`. Devuelve `None` si falla. Voz elegida en `.env` (`ELEVENLABS_VOICE_ID`). `python -m voz.voces` lista voces y genera muestras.
-- ✅ `voz/agente.py`: reglas con plantillas (repita, grifo, pedidos, dónde está X, acuse, silencio, evacuación). Pantalla dice "Central a 151", el TTS "ciento cincuenta y uno". Solo `fuente: "radio"` dispara respuestas. Tiene su propio haversine (no usa `estado/geo.py`). Asume que la sugerencia aprobada trae `estado: "aprobada"` (confirmar con Christel).
-- ✅ `voz/api.py`: `/api/clip`, `/api/texto`, `/api/demo/siguiente|reiniciar` + handlers del bus (`alerta_nueva`, `decision`). Pausa de 1,5 s antes de que el agente responda. Si no existe `estado/servicio.py`, las rutas devuelven error en vez de caerse.
-- ✅ `voz/pregenerar.py`: `python -m voz.pregenerar` deja en caché todas las frases de la demo (correrlo antes de presentar).
-- ⏳ **Bloqueado por Christel:** `estado/servicio.py`, `motor.py`, `db.py`, `geo.py` y las rutas de B en `server.py` (spec 02 tareas 3–5) no están en el repo. Al subirlas: `git pull`, `python server.py`, `POST /api/demo/siguiente` y verificar el checkpoint de las 05:00. Confirmar con ella: `registrar_evento` devuelve el evento con `id`, `estado_actual()` es síncrono, estado `"aprobada"`.
-- ⏭️ Siguiente: probar de punta a punta con el mapa, ensayar criterios de aceptación de spec 05, luego MCP (spec 06).
+**Bloque 3 (spec 05), tarea 6 de spec 01 y Bloque 4 (spec 06): hechos y probados de punta a punta** (6-dic, ~06:00):
+- ✅ `voz/tts.py`: ElevenLabs `pcm_16000` + filtro radio + pitido final. Caché por `sha1(voz|modelo|texto)[:10].wav` en `audio/out/` (si cambia la voz se regenera). Voz elegida en `.env`. Correr `python -m voz.pregenerar` antes de presentar y tras cambiar voz/modelo.
+- ✅ `voz/agente.py`: repita, grifo, acuse, silencio (a todas las unidades en rojo: 151 y 141), anuncio de evacuación. Solo `fuente: "radio"` dispara respuestas; un mensaje del agente no dispara otro.
+- ✅ `voz/api.py`: `/api/clip`, `/api/texto`, `/api/demo/siguiente|reiniciar`. `clip_id` validado. Contador `reloj.generacion`: tras `R` las tareas en segundo plano ya no escriben en la emergencia nueva.
+- ✅ `mcp_server.py` (spec 06): 5 herramientas solo lectura vía HTTP (`estado_emergencia`, `pedidos_pendientes`, `unidades_sin_reporte`, `linea_de_tiempo`, `sugerencias_pendientes`), texto en español con HH:MM. Probado en Claude Desktop (config con `.venv/bin/python`; reiniciar con ⌘Q tras cambios). Para respuestas cortas, pedir "en tres líneas".
+- ✅ Checkpoint punta a punta: clip → estado → mapa → agente por radio → aprobar evacuación → anuncio. Probado en el navegador.
+- ✅ c05 regrabado más corto (toma `c05nuevo-1`). `PLAN_B_TEXTO=1` probado.
+- ✅ Demo: el salto de tiempo (tecla S y paso 4 del guion) es de **9 min**: 151 y 141 quedan en rojo y el agente llama a las dos. Decisión a propósito.
+- ✅ Code review ultra #2 hecha (PR #1, ya cerrado). Lo pendiente para Christel está en `plan/PENDIENTES_CHRISTEL.md`.
+- ⏳ Falta: video de respaldo del MCP (esperar la caja negra de Christel, spec 07), ensayar la demo 3 veces, pitch corto de mesa (~2 min con demo en vivo) + pitch de la final, 2-3 slides (problema Valparaíso / qué hicimos y cómo funciona / límites y decisión humana), post en redes (obligatorio), entregar antes del domingo 13:00.
+- ⚠️ Antes de decir cifras o citas en el pitch, verificar con fuente (ver `plan/HECHOS_PITCH.md` cuando exista). "Red de radio por compañía" no está verificado: las centrales de alarmas son por Cuerpo.
 
 Tests: `pytest tests` (sin red).
 
